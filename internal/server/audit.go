@@ -188,7 +188,7 @@ func auditShellExecute(argsJSON string) (string, []any, error) {
 	return message, []any{
 		"target", targetLabel,
 		"command", cmd.CommandLine,
-		"commandType", cmd.Type.String(),
+		"readOnly", cmd.ReadOnly,
 		"reason", cmd.Reason,
 	}, nil
 }

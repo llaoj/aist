@@ -49,7 +49,7 @@ func attrMap(t *testing.T, attrs []any) map[string]any {
 
 var testActor = toolAuditActor{AuthID: "u1", Email: "dave@example.com", UserIP: "10.0.0.1", RequestID: "req1"}
 
-const shellArgs = `{"step_index":1,"reason":"restart web","command":"systemctl restart nginx","command_type":"modify","target":"web1"}`
+const shellArgs = `{"step_index":1,"reason":"restart web","command":"systemctl restart nginx","read_only":false,"target":"web1"}`
 
 func TestBuildToolAuditLogsShellExecute(t *testing.T) {
 	body := chatBody(t,
@@ -70,17 +70,17 @@ func TestBuildToolAuditLogsShellExecute(t *testing.T) {
 	}
 	attrs := attrMap(t, logs[0].Attrs)
 	want := map[string]any{
-		"type":        "tool",
-		"tool":        "shell_execute",
-		"authId":      "u1",
-		"email":       "dave@example.com",
-		"userIP":      "10.0.0.1",
-		"requestId":   "req1",
-		"target":      "web1",
-		"command":     "systemctl restart nginx",
-		"commandType": "modify",
-		"reason":      "restart web",
-		"result":      "Status: success\nTarget: web1\nExit Code: 0\nCommand: systemctl restart nginx",
+		"type":      "tool",
+		"tool":      "shell_execute",
+		"authId":    "u1",
+		"email":     "dave@example.com",
+		"userIP":    "10.0.0.1",
+		"requestId": "req1",
+		"target":    "web1",
+		"command":   "systemctl restart nginx",
+		"readOnly":  false,
+		"reason":    "restart web",
+		"result":    "Status: success\nTarget: web1\nExit Code: 0\nCommand: systemctl restart nginx",
 	}
 	for key, value := range want {
 		if attrs[key] != value {
@@ -203,7 +203,7 @@ func TestBuildToolAuditLogsOmitsUserIPWhenDisabled(t *testing.T) {
 
 func TestBuildToolAuditLogsKeepsLongCommandsUpToLimit(t *testing.T) {
 	command := strings.Repeat("a", 3900) + "; rm -rf /data"
-	args, _ := json.Marshal(map[string]any{"step_index": 1, "reason": "x", "command": command, "command_type": "modify"})
+	args, _ := json.Marshal(map[string]any{"step_index": 1, "reason": "x", "command": command, "read_only": false})
 	body := chatBody(t,
 		assistantWithCalls(auditTestCall{"c1", "shell_execute", string(args)}),
 		toolMessage("c1", "Status: success"),
@@ -220,7 +220,7 @@ func TestBuildToolAuditLogsKeepsLongCommandsUpToLimit(t *testing.T) {
 func TestBuildToolAuditLogsFitsEscapedDataUnderLimit(t *testing.T) {
 	escaped := strings.Repeat("\x1b[31m<&>", 2000)
 	command := strings.Repeat("\x1b", 4000)
-	args, _ := json.Marshal(map[string]any{"step_index": 1, "reason": "x", "command": command, "command_type": "query"})
+	args, _ := json.Marshal(map[string]any{"step_index": 1, "reason": "x", "command": command, "read_only": true})
 	body := chatBody(t,
 		assistantWithCalls(auditTestCall{"c1", "shell_execute", string(args)}),
 		toolMessage("c1", "Status: success\n\n[Output]\n"+escaped),

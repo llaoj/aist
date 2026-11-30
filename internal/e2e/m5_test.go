@@ -45,12 +45,12 @@ type interruptedInput struct{}
 func (interruptedInput) ReadInput() (string, error) { return "", interactive.ErrInterrupted }
 
 type fakeConfirmer struct {
-	types     []tools.CommandType
-	decisions []interactive.Decision
+	readOnlyFlags []bool
+	decisions     []interactive.Decision
 }
 
-func (f *fakeConfirmer) ConfirmCommand(_ context.Context, cmdType tools.CommandType) (interactive.Decision, error) {
-	f.types = append(f.types, cmdType)
+func (f *fakeConfirmer) ConfirmCommand(_ context.Context, readOnly bool) (interactive.Decision, error) {
+	f.readOnlyFlags = append(f.readOnlyFlags, readOnly)
 	if len(f.decisions) == 0 {
 		return interactive.DecisionApprove, nil
 	}
@@ -145,13 +145,17 @@ esac
 }
 
 func shellCall(id string, step int, target, command, commandType string) llm.ToolCall {
+	readOnly := "false"
+	if commandType == "query" {
+		readOnly = "true"
+	}
 	return llm.ToolCall{
 		ID:   id,
 		Type: "function",
 		Function: llm.FunctionCall{
 			Name: tools.ToolShellExecute,
 			Arguments: `{"step_index":` + itoa(step) + `,"reason":"check",` +
-				`"command":"` + command + `","command_type":"` + commandType + `","target":"` + target + `"}`,
+				`"command":"` + command + `","read_only":` + readOnly + `,"target":"` + target + `"}`,
 		},
 	}
 }
@@ -198,8 +202,8 @@ func TestM5TargetRouting(t *testing.T) {
 			t.Fatalf("tool result missing %q: %s", want, result)
 		}
 	}
-	if len(h.confirm.types) != 1 || h.confirm.types[0] != tools.CommandTypeQuery {
-		t.Fatalf("confirmations = %+v", h.confirm.types)
+	if len(h.confirm.readOnlyFlags) != 1 || !h.confirm.readOnlyFlags[0] {
+		t.Fatalf("confirmations = %+v", h.confirm.readOnlyFlags)
 	}
 	calls, err := os.ReadFile(marker)
 	if err != nil || !strings.Contains(string(calls), "web1") {
@@ -239,8 +243,8 @@ func TestM5InvalidTargetIsNotExecuted(t *testing.T) {
 	if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("invalid target reached executor, marker err=%v", err)
 	}
-	if len(h.confirm.types) != 0 {
-		t.Fatalf("invalid target was confirmed: %+v", h.confirm.types)
+	if len(h.confirm.readOnlyFlags) != 0 {
+		t.Fatalf("invalid target was confirmed: %+v", h.confirm.readOnlyFlags)
 	}
 }
 
@@ -256,17 +260,13 @@ func TestM5QueryAndModifyConfirmations(t *testing.T) {
 	}, nil)
 	h.run(t)
 
-	if len(h.confirm.types) != 3 {
-		t.Fatalf("confirmations = %+v", h.confirm.types)
+	if len(h.confirm.readOnlyFlags) != 3 {
+		t.Fatalf("confirmations = %+v", h.confirm.readOnlyFlags)
 	}
-	wantTypes := []tools.CommandType{
-		tools.CommandTypeQuery,
-		tools.CommandTypeQuery,
-		tools.CommandTypeModify,
-	}
-	for i, wantType := range wantTypes {
-		if h.confirm.types[i] != wantType {
-			t.Fatalf("confirmation %d = %v, want %v", i, h.confirm.types[i], wantType)
+	wantReadOnly := []bool{true, true, false}
+	for i, want := range wantReadOnly {
+		if h.confirm.readOnlyFlags[i] != want {
+			t.Fatalf("confirmation %d = %v, want %v", i, h.confirm.readOnlyFlags[i], want)
 		}
 	}
 	for _, id := range []string{"q1", "q2", "m1"} {

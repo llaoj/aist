@@ -59,7 +59,8 @@ func TestTerminalRendererRegionsHaveSingleBlankLine(t *testing.T) {
 			Target:      "local",
 			CommandLine: "uptime",
 			Reason:      "check load",
-			Type:        tools.CommandTypeQuery,
+			ReadOnly:    true,
+			ReadOnlySet: true,
 		})
 		renderer.RenderExecutionOutputHeader("local")
 		renderer.RenderExecutionOutput("output")
@@ -72,7 +73,7 @@ func TestTerminalRendererRegionsHaveSingleBlankLine(t *testing.T) {
 	for _, want := range []string{
 		"User:\nhello\n",
 		"AI:\nline one\nline two\nline three\n",
-		"Query command:\n1/1. check load\n[local] $ uptime\n",
+		"Read-only command:\n1/1. check load\n[local] $ uptime\n",
 		"Execution output:\noutput\n\n✓ Execution successful\n",
 	} {
 		if !strings.Contains(out, want) {
@@ -154,7 +155,7 @@ func TestTerminalConfirmerOmitsCommandLineInPrompt(t *testing.T) {
 		},
 	}
 
-	decision, err := confirmer.ConfirmCommand(context.Background(), tools.CommandTypeModify)
+	decision, err := confirmer.ConfirmCommand(context.Background(), false)
 	if err != nil {
 		t.Fatalf("ConfirmCommand: %v", err)
 	}

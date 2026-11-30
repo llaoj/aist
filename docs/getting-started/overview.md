@@ -55,7 +55,7 @@ flowchart LR
   - `aist "why is port 443 refusing connections?"`: one-shot investigation from the shell;
   - `journalctl -u nginx -n 200 | aist "find the root cause"`: read-only pipe analysis.
 - **Human-in-the-loop safety**:
-  - Every `shell_execute` step displays its `reason`, target host, and command classification (`Query command` vs `Modify command`, with an extra warning prompt for state-changing commands).
+  - Every `shell_execute` step displays its `reason`, target host, and command classification (`Read-only command` vs `Read-write command`, with an extra warning prompt for state-changing commands).
   - Account-defined command blacklists and full-screen TUI guards (`vim`, `less`, `htop`, interactive `top`, `tmux`, etc.) are enforced via shell AST parsing before confirmation.
   - `file_edit` renders a colorized diff before writing, verifies target file SHA-256 to prevent concurrent clobbering, and stores up to 10 historical backups per file under `~/.aist/fileedit/backups/`.
 - **Single-container deployment**:

@@ -46,7 +46,7 @@ sequenceDiagram
 | `target` | 执行目标主机（本机为 `"local"`，远端为 SSH 主机标识） | ✓ | ✓ |
 | `reason` | 模型给出的操作原因 | ✓ | ✓ |
 | `command` | 完整 Shell 命令（上限 4000 字节） | ✓ | |
-| `commandType` | `"query"` / `"modify"` / `"unknown"` | ✓ | |
+| `readOnly` | `true` / `false` | ✓ | |
 | `path` / `sudo` | 目标文件路径与是否使用 `sudo` 提权 | | ✓ |
 | `old` / `new` | 修改前后的文本片段（各上限 4000 字节） | | ✓ |
 | `result` | 结构化状态头（`Status`、`Exit Code`、`Error`、`Detail`）+ 命令输出（单字段上限 6000 字节，整条 JSON 自动控制在 14 KB 以内，确保身份与元数据字段绝不因超长被丢弃） | ✓ | ✓ |
@@ -65,7 +65,7 @@ data.type = "tool"
 data.type = "tool" && data.email = "alice@example.com"
 
 # 筛选所有状态变更类（modify）命令
-data.tool = "shell_execute" && data.commandType = "modify"
+data.tool = "shell_execute" && data.readOnly = false
 
 # 查看在某台远端主机 web1 上的所有操作
 data.type = "tool" && data.target = "web1"

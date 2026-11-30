@@ -13,15 +13,27 @@ func TestParseShellCommandReadsTarget(t *testing.T) {
 			"step_index": 1,
 			"reason": "check disk",
 			"command": "df -h",
-			"command_type": "query",
+			"read_only": true,
 			"target": " web1 "
 		}`,
 	})
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
-	if cmd.Target != "web1" || cmd.CommandLine != "df -h" || cmd.Type != CommandTypeQuery {
+	if cmd.Target != "web1" || cmd.CommandLine != "df -h" || !cmd.ReadOnly || !cmd.ReadOnlySet {
 		t.Fatalf("command = %+v", cmd)
+	}
+
+	modifyCmd, err := ParseShellCommand(RawToolCall{
+		ID:            "call-1b",
+		ToolName:      ToolShellExecute,
+		ArgumentsJSON: `{"step_index":1,"reason":"restart","command":"systemctl restart nginx","read_only":false}`,
+	})
+	if err != nil {
+		t.Fatalf("parse modify failed: %v", err)
+	}
+	if modifyCmd.ReadOnly || !modifyCmd.ReadOnlySet {
+		t.Fatalf("modifyCmd = %+v, want ReadOnly=false ReadOnlySet=true", modifyCmd)
 	}
 }
 
@@ -33,6 +45,9 @@ func TestShellExecuteDefinitionIncludesTarget(t *testing.T) {
 	}
 	if strings.Index(schema, `"target"`) >= strings.Index(schema, `"command"`) {
 		t.Fatalf("expected target to appear before command in schema: %s", schema)
+	}
+	if strings.Index(schema, `"command"`) >= strings.Index(schema, `"read_only"`) {
+		t.Fatalf("expected command to appear before read_only in schema: %s", schema)
 	}
 	if !strings.Contains(schema, "do NOT prefix it with 'ssh ") {
 		t.Fatalf("command property missing no-ssh-prefix rule: %s", schema)
@@ -57,7 +72,7 @@ func TestShellExecuteDefinitionIncludesTarget(t *testing.T) {
 	}
 }
 
-func TestParseShellCommandUsesUnknownForMissingType(t *testing.T) {
+func TestParseShellCommandDefaultsReadOnlyFalseWhenMissing(t *testing.T) {
 	cmd, err := ParseShellCommand(RawToolCall{
 		ID:            "call-2",
 		ToolName:      ToolShellExecute,
@@ -66,18 +81,18 @@ func TestParseShellCommandUsesUnknownForMissingType(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
 	}
-	if cmd.Type != CommandTypeUnknown {
-		t.Fatalf("type = %v, want CommandTypeUnknown", cmd.Type)
+	if cmd.ReadOnly || cmd.ReadOnlySet {
+		t.Fatalf("cmd = %+v, want ReadOnly=false ReadOnlySet=false", cmd)
 	}
 }
 
-func TestParseShellCommandRejectsInvalidType(t *testing.T) {
+func TestParseShellCommandRejectsInvalidReadOnly(t *testing.T) {
 	_, err := ParseShellCommand(RawToolCall{
 		ID:            "call-3",
 		ToolName:      ToolShellExecute,
-		ArgumentsJSON: `{"step_index":1,"reason":"check","command":"uptime","command_type":"bogus"}`,
+		ArgumentsJSON: `{"step_index":1,"reason":"check","command":"uptime","read_only":"bogus"}`,
 	})
 	if err == nil {
-		t.Fatal("expected invalid command_type error")
+		t.Fatal("expected invalid read_only error")
 	}
 }

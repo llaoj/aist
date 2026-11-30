@@ -6,17 +6,17 @@ import (
 	"github.com/llaoj/aist/internal/tools"
 )
 
-// CommandTypeLabel returns the localized label and color for a command type.
-func CommandTypeLabel(cmdType tools.CommandType, translator *i18n.I18n) (string, *color.Color) {
-	if cmdType == tools.CommandTypeQuery {
-		return translator.T("executor.query_command"), color.New(color.FgGreen)
+// ShellCommandLabel returns the localized label and color for a shell command.
+func ShellCommandLabel(readOnly bool, translator *i18n.I18n) (string, *color.Color) {
+	if readOnly {
+		return translator.T("executor.readonly_command"), color.New(color.FgGreen)
 	}
-	return translator.T("executor.modify_command"), color.New(color.FgRed)
+	return translator.T("executor.readwrite_command"), color.New(color.FgRed)
 }
 
-// PrintShellCommand prints the command type, step and command line.
+// PrintShellCommand prints the command classification, step, and command line.
 func PrintShellCommand(stepLabel string, cmd tools.ShellCommand, translator *i18n.I18n) {
-	label, colorFn := CommandTypeLabel(cmd.Type, translator)
+	label, colorFn := ShellCommandLabel(cmd.ReadOnly, translator)
 	target := cmd.Target
 	if target == "" {
 		target = "local"

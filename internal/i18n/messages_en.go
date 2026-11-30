@@ -23,8 +23,8 @@ var EnglishMessages = map[string]string{
 	"interactive.file_change_target":    "Target",
 
 	// Executor messages
-	"executor.query_command":             "Query command:",
-	"executor.modify_command":            "Modify command:",
+	"executor.readonly_command":          "Read-only command:",
+	"executor.readwrite_command":         "Read-write command:",
 	"executor.execute_prompt":            "Execute this command?",
 	"executor.execute_prompt_target":     "Execute this command on [%s]?",
 	"executor.confirm.run":               "Run",

@@ -10,7 +10,6 @@ import (
 	"github.com/llaoj/aist/internal/llm"
 	"github.com/llaoj/aist/internal/memory"
 	sessionpkg "github.com/llaoj/aist/internal/session"
-	"github.com/llaoj/aist/internal/tools"
 )
 
 type scriptedModel struct {
@@ -396,8 +395,12 @@ type orderedConfirmer struct {
 	decision Decision
 }
 
-func (c *orderedConfirmer) ConfirmCommand(_ context.Context, cmdType tools.CommandType) (Decision, error) {
-	*c.events = append(*c.events, "confirm_shell:"+cmdType.String())
+func (c *orderedConfirmer) ConfirmCommand(_ context.Context, readOnly bool) (Decision, error) {
+	label := "modify"
+	if readOnly {
+		label = "readonly"
+	}
+	*c.events = append(*c.events, "confirm_shell:"+label)
 	if c.decision != DecisionUnknown {
 		return c.decision, nil
 	}
@@ -465,7 +468,7 @@ func TestToolCallsExecuteInModelOrder(t *testing.T) {
 	}
 
 	wantOrder := []string{
-		"confirm_shell:query",
+		"confirm_shell:readonly",
 		"memory_search:prod",
 		"confirm_file:/tmp/app.conf",
 		"memory_save:prod-hosts",

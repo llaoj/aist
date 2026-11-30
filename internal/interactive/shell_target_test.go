@@ -33,12 +33,12 @@ func (f *fakeShellExecutor) Execute(_ context.Context, req ShellCommandRequest) 
 }
 
 type fakeConfirmer struct {
-	types     []tools.CommandType
-	decisions []Decision
+	readOnlyFlags []bool
+	decisions     []Decision
 }
 
-func (f *fakeConfirmer) ConfirmCommand(_ context.Context, cmdType tools.CommandType) (Decision, error) {
-	f.types = append(f.types, cmdType)
+func (f *fakeConfirmer) ConfirmCommand(_ context.Context, readOnly bool) (Decision, error) {
+	f.readOnlyFlags = append(f.readOnlyFlags, readOnly)
 	if len(f.decisions) == 0 {
 		return DecisionApprove, nil
 	}
@@ -48,13 +48,17 @@ func (f *fakeConfirmer) ConfirmCommand(_ context.Context, cmdType tools.CommandT
 }
 
 func shellCall(id string, step int, target, command, commandType string) llm.ToolCall {
+	readOnly := "false"
+	if commandType == "query" {
+		readOnly = "true"
+	}
 	return llm.ToolCall{
 		ID:   id,
 		Type: "function",
 		Function: llm.FunctionCall{
 			Name: tools.ToolShellExecute,
 			Arguments: `{"step_index":` + itoa(step) + `,"reason":"check",` +
-				`"command":"` + command + `","command_type":"` + commandType + `","target":"` + target + `"}`,
+				`"command":"` + command + `","read_only":` + readOnly + `,"target":"` + target + `"}`,
 		},
 	}
 }
@@ -106,8 +110,8 @@ func TestShellTargetIsExecutedAndTagged(t *testing.T) {
 	if len(executor.requests) != 1 || executor.requests[0].Target.Host() != "web1" {
 		t.Fatalf("requests = %+v", executor.requests)
 	}
-	if len(confirmer.types) != 1 || confirmer.types[0] != tools.CommandTypeQuery {
-		t.Fatalf("confirmations = %+v", confirmer.types)
+	if len(confirmer.readOnlyFlags) != 1 || !confirmer.readOnlyFlags[0] {
+		t.Fatalf("confirmations = %+v", confirmer.readOnlyFlags)
 	}
 	result := findToolResult(t, ToLLMMessages(session.sessionManager.DisplayMessages()), "call-1")
 	for _, want := range []string{"Status: success\nTarget: web1\nExit Code: 0\nCommand: df -h\n\n[Output]\ndisk ok"} {
@@ -128,8 +132,8 @@ func TestShellInvalidTargetIsRejectedBeforeExecution(t *testing.T) {
 	if err := session.handleUserTurn("check disk"); err != nil {
 		t.Fatalf("handleUserTurn: %v", err)
 	}
-	if len(executor.requests) != 0 || len(confirmer.types) != 0 {
-		t.Fatalf("unexpected execution/confirmation: %+v %+v", executor.requests, confirmer.types)
+	if len(executor.requests) != 0 || len(confirmer.readOnlyFlags) != 0 {
+		t.Fatalf("unexpected execution/confirmation: %+v %+v", executor.requests, confirmer.readOnlyFlags)
 	}
 	result := findToolResult(t, ToLLMMessages(session.sessionManager.DisplayMessages()), "call-2")
 	if !strings.Contains(result, "Invalid target") {
@@ -155,18 +159,14 @@ func TestQueryCommandsRequireConfirmation(t *testing.T) {
 	if len(executor.requests) != 3 {
 		t.Fatalf("executions = %+v", executor.requests)
 	}
-	if len(confirmer.types) != 3 {
-		t.Fatalf("confirmations = %+v", confirmer.types)
+	if len(confirmer.readOnlyFlags) != 3 {
+		t.Fatalf("confirmations = %+v", confirmer.readOnlyFlags)
 	}
 
-	wantTypes := []tools.CommandType{
-		tools.CommandTypeQuery,
-		tools.CommandTypeQuery,
-		tools.CommandTypeModify,
-	}
-	for i, wantType := range wantTypes {
-		if confirmer.types[i] != wantType {
-			t.Fatalf("confirmation %d = %v, want %v", i, confirmer.types[i], wantType)
+	wantReadOnly := []bool{true, true, false}
+	for i, want := range wantReadOnly {
+		if confirmer.readOnlyFlags[i] != want {
+			t.Fatalf("confirmation %d = %v, want %v", i, confirmer.readOnlyFlags[i], want)
 		}
 	}
 }
@@ -185,8 +185,8 @@ func TestQueryCommandSkipContinuesToNextQuery(t *testing.T) {
 	if len(executor.requests) != 1 || executor.requests[0].Target.Host() != "web2" {
 		t.Fatalf("executions = %+v", executor.requests)
 	}
-	if len(confirmer.types) != 2 {
-		t.Fatalf("confirmations = %+v", confirmer.types)
+	if len(confirmer.readOnlyFlags) != 2 {
+		t.Fatalf("confirmations = %+v", confirmer.readOnlyFlags)
 	}
 }
 
@@ -296,8 +296,8 @@ func TestFullScreenTUICommandsAreBlockedBeforeConfirmation(t *testing.T) {
 	if err := session.handleUserTurn("edit config and inspect logs"); err != nil {
 		t.Fatalf("handleUserTurn: %v", err)
 	}
-	if len(confirmer.types) != 0 || len(executor.requests) != 0 {
-		t.Fatalf("TUI commands must not reach confirmer or executor: %+v %+v", confirmer.types, executor.requests)
+	if len(confirmer.readOnlyFlags) != 0 || len(executor.requests) != 0 {
+		t.Fatalf("TUI commands must not reach confirmer or executor: %+v %+v", confirmer.readOnlyFlags, executor.requests)
 	}
 
 	messages := ToLLMMessages(session.sessionManager.DisplayMessages())
@@ -419,5 +419,56 @@ func TestLegacySessionWithMissingToolResultsSelfHealsAcrossMultipleTurns(t *test
 	}
 	if err := session.handleUserTurn("second intervention"); err != nil {
 		t.Fatalf("second intervention: %v", err)
+	}
+}
+
+func TestPrepareShellCommandRejectsMissingReadOnlyAndEmptyCommand(t *testing.T) {
+	model := &recordingScriptedModel{
+		responses: []*llm.CompletionResponse{
+			{ToolCalls: []llm.ToolCall{
+				{
+					ID:   "call-missing-ro",
+					Type: "function",
+					Function: llm.FunctionCall{
+						Name:      tools.ToolShellExecute,
+						Arguments: `{"step_index":1,"reason":"bad slip","target":"10.206.99.44","command":"query"}`,
+					},
+				},
+				{
+					ID:   "call-empty-cmd",
+					Type: "function",
+					Function: llm.FunctionCall{
+						Name:      tools.ToolShellExecute,
+						Arguments: `{"step_index":2,"reason":"empty","command":"   ","read_only":true}`,
+					},
+				},
+			}},
+			{Content: "Retried cleanly."},
+		},
+	}
+	confirmer := &fakeConfirmer{}
+	executor := &fakeShellExecutor{}
+	sess := NewSession(SessionOptions{
+		LLM:                  model,
+		Mode:                 ModeInteractive,
+		PromptSet:            staticPrompts{},
+		CommandConfirmer:     confirmer,
+		ShellCommandExecutor: executor,
+	})
+
+	if err := sess.handleUserTurn("check mds"); err != nil {
+		t.Fatalf("handleUserTurn: %v", err)
+	}
+	if len(confirmer.readOnlyFlags) != 0 {
+		t.Fatalf("confirmer called %d times, want 0 for malformed tool calls", len(confirmer.readOnlyFlags))
+	}
+	if len(executor.requests) != 0 {
+		t.Fatalf("executor called %d times, want 0", len(executor.requests))
+	}
+	if status := lastToolStatus(t, sess, "call-missing-ro"); status != sessionpkg.ToolOutcomeFailed {
+		t.Fatalf("call-missing-ro status = %q, want failed", status)
+	}
+	if status := lastToolStatus(t, sess, "call-empty-cmd"); status != sessionpkg.ToolOutcomeFailed {
+		t.Fatalf("call-empty-cmd status = %q, want failed", status)
 	}
 }

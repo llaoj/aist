@@ -180,7 +180,7 @@ type terminalConfirmer struct {
 	promptFn   func(prompt string, translator *i18n.I18n) (ui.ConfirmDecision, error)
 }
 
-func (c terminalConfirmer) ConfirmCommand(ctx context.Context, cmdType tools.CommandType) (interactive.Decision, error) {
+func (c terminalConfirmer) ConfirmCommand(ctx context.Context, readOnly bool) (interactive.Decision, error) {
 	if err := ctx.Err(); err != nil {
 		return interactive.DecisionSkip, err
 	}
@@ -193,7 +193,7 @@ func (c terminalConfirmer) ConfirmCommand(ctx context.Context, cmdType tools.Com
 		return decision, nil
 	}
 
-	if cmdType == tools.CommandTypeModify {
+	if !readOnly {
 		decision, err = c.ask(c.translator.T("executor.modify_warning"))
 		if err != nil {
 			return decision, err

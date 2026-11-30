@@ -18,8 +18,8 @@
 | 工具结果状态 | `ToolOutcome` | `success` / `failed` / `skipped` / `rejected` | `ResultStatus`、`ToolStatus` |
 | 工具后续调用 | `FollowUp` | 工具结果后额外发起的一次模型调用 | `Analysis` 泛指所有后续调用 |
 | Shell 命令 | `ShellCommand` | 待执行或已解析的 shell 命令 | `Invocation` 表示命令数据 |
-| 查询命令 | `CommandTypeQuery` | 只读、不改动系统状态的命令；界面显示「查询命令」 | 只读命令（作为类别名） |
-| 修改命令 | `CommandTypeModify` | 会改变系统状态的命令；界面显示「修改命令」 | 写命令、状态变更命令 |
+| 只读命令 | `ReadOnly = true` | 只读、不改动系统状态的命令；界面显示「只读命令」 | 查询命令（作为类别名） |
+| 读写命令 | `ReadOnly = false` | 会改变系统状态的命令；界面显示「读写命令」 | 修改命令、状态变更命令 |
 | 执行主机 | `Target` | 本地或 SSH 主机 | 文件写入目标、配置路径 |
 | Memory 条目 | `memory.Entry` | 一条环境知识 | `memory.Memory` |
 | Memory 变更 | `Change` | append / replace 的统一操作 | `Save` 仅偏追加含义 |
@@ -41,7 +41,7 @@
 - **输出动词**：纯转换返回字符串用 `Render`；直接写终端用 `Print`；交互输入用 `Prompt`；写文件用 `Write` / `Save`；追加日志/事件用 `Append` / `Record`；应用变更用 `Apply`。不要用 `Display` 表示“打印到终端”（`Display` 仅作名词如 `ToolDisplay`）。
 - **布尔值**：使用正向、具体的名称（`needsFollowUp`、`skipConfirm`、`IsSupportedLanguage`），避免跨函数返回裸 `handled`、`asked`、`stop`、`state`、`ok`。
 - **错误**：哨兵错误 `ErrX`，错误类型 `XError`，包装错误 `fmt.Errorf("...: %w", err)`；不用动态字符串表示可比较错误条件。
-- **枚举**：统一 `<Type><Value>`（`CommandTypeUnknown`、`CommandTypeQuery`、`CommandTypeModify`）；零值必须明确安全，未知用 `Unknown`。
+- **枚举**：统一 `<Type><Value>`（`ToolOutcomeUnknown`、`ToolOutcomeSuccess`、`ToolOutcomeFailed`）；零值必须明确安全，未知用 `Unknown`。
 - **查询方法**：不使用 `Get` 前缀（用 `LookupProvider`、`EffectiveContextWindow`、`EffectiveMaxOutputTokens`）。
 - **结构体与接口**：持久化端口 `Repository`、内存快照 `Snapshot`、应用编排 `Manager`、适配器 `FileLoader` / `FileWriter` / `SSHRunner`、请求/结果 `<Domain>Request` / `<Domain>Result`、选项 `<Type>Options`（同一包最多一个裸 `Options`）。
 - **包边界**：领域包不依赖 UI、CLI、环境变量和全局状态；适配器可依赖领域包；禁止为命名方便创建循环依赖。

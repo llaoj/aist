@@ -23,6 +23,20 @@ func (s *Session) prepareShellCommand(ctx context.Context, call llm.ToolCall, ma
 		)
 		return target.Target{}, tools.ShellCommand{}, false
 	}
+	if strings.TrimSpace(cmd.CommandLine) == "" {
+		s.appendToolReport(ctx, call.ID, tools.ToolOutcomeFailed, "",
+			resultField("Error", "invalid shell_execute arguments: command is required and cannot be empty"),
+			resultField("Detail", "No command was executed."),
+		)
+		return target.Target{}, tools.ShellCommand{}, false
+	}
+	if !cmd.ReadOnlySet {
+		s.appendToolReport(ctx, call.ID, tools.ToolOutcomeFailed, "",
+			resultField("Error", "invalid shell_execute arguments: read_only (boolean) is required, and command must contain the executable shell command"),
+			resultField("Detail", "No command was executed."),
+		)
+		return target.Target{}, tools.ShellCommand{}, false
+	}
 
 	stepLabel := fmt.Sprintf("%d/%d", cmd.StepIndex, maxStep)
 
@@ -74,7 +88,7 @@ func (s *Session) prepareShellCommand(ctx context.Context, call llm.ToolCall, ma
 }
 
 func (s *Session) promptShellCommand(ctx context.Context, cmd tools.ShellCommand) (Decision, error) {
-	decision, err := s.commandConfirmer.ConfirmCommand(ctx, cmd.Type)
+	decision, err := s.commandConfirmer.ConfirmCommand(ctx, cmd.ReadOnly)
 	if err != nil {
 		return DecisionUnknown, err
 	}

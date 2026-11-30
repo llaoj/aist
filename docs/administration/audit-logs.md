@@ -46,7 +46,7 @@ Structured `data` attributes:
 | `target` | Target host (`"local"` or SSH target) | ✓ | ✓ |
 | `reason` | Model's stated reason for the action | ✓ | ✓ |
 | `command` | Raw shell command (up to 4,000 UTF-8 bytes) | ✓ | |
-| `commandType` | `"query"` / `"modify"` / `"unknown"` | ✓ | |
+| `readOnly` | `true` / `false` | ✓ | |
 | `path` / `sudo` | Target file path and `sudo` boolean | | ✓ |
 | `old` / `new` | `old_content` and `new_content` (up to 4,000 bytes each) | | ✓ |
 | `result` | Structured result header (`Status`, `Exit Code`, `Error`, `Detail`) + output (up to 6,000 bytes; total serialized `data` capped safely below 14 KB so identity keys are never dropped) | ✓ | ✓ |
@@ -63,7 +63,7 @@ data.type = "tool"
 data.type = "tool" && data.email = "alice@example.com"
 
 # State-modifying shell commands across all hosts
-data.tool = "shell_execute" && data.commandType = "modify"
+data.tool = "shell_execute" && data.readOnly = false
 
 # Commands or file edits on a specific SSH host
 data.type = "tool" && data.target = "web1"

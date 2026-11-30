@@ -23,8 +23,8 @@ var ChineseMessages = map[string]string{
 	"interactive.file_change_target":    "目标",
 
 	// Executor messages
-	"executor.query_command":             "查询命令:",
-	"executor.modify_command":            "修改命令:",
+	"executor.readonly_command":          "只读命令:",
+	"executor.readwrite_command":         "读写命令:",
 	"executor.execute_prompt":            "是否执行此命令?",
 	"executor.execute_prompt_target":     "是否在 [%s] 上执行此命令?",
 	"executor.confirm.run":               "执行",

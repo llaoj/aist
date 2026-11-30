@@ -66,7 +66,7 @@ const (
 // CommandConfirmer asks the user to approve a command. Implementations own the
 // prompt wording; the session only receives the decision.
 type CommandConfirmer interface {
-	ConfirmCommand(ctx context.Context, cmdType tools.CommandType) (Decision, error)
+	ConfirmCommand(ctx context.Context, readOnly bool) (Decision, error)
 }
 
 // MemoryManager performs Memory search and save operations for tool calls.

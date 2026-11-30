@@ -18,8 +18,8 @@ AIST does **not** keep legacy naming aliases for internal backward compatibility
 | Tool outcome | `ToolOutcome` | `success` / `failed` / `skipped` / `rejected` | `ResultStatus`, `ToolStatus` |
 | Follow-up call | `FollowUp` | Model call triggered by tool results | `Analysis` |
 | Shell command | `ShellCommand` | Parsed/pending shell command | `Invocation` as command struct |
-| Query command | `CommandTypeQuery` | Read-only command | — |
-| Modify command | `CommandTypeModify` | State-changing command | — |
+| Read-only command | `ReadOnly = true` | Read-only command | — |
+| Read-write command | `ReadOnly = false` | State-changing command | — |
 | Execution host | `Target` | Local or SSH host | — |
 | Memory entry | `memory.Entry` | Environment knowledge item | `memory.Memory` |
 | Memory mutation | `Change` | Unified `append` / `replace` | `Save` for domain model |
@@ -40,7 +40,7 @@ Terminology boundary: `user` refers strictly to login identity (`users`, `user_i
 - **Output Verbs**: `Render` (pure string formatting), `Print` (write to terminal), `Prompt` (interactive input), `Write` / `Save` (persist to file), `Append` / `Record` (append log/event), `Apply` (apply mutation). Never use `Display` as a verb.
 - **Booleans**: Positive, specific names (`needsFollowUp`, `skipConfirm`, `IsSupportedLanguage`); avoid bare `handled`, `asked`, `stop`, `state`, `ok` across function boundaries.
 - **Errors**: Sentinel errors `ErrX`, error types `XError`, wrap with `fmt.Errorf("...: %w", err)`.
-- **Enums**: `<Type><Value>` (`CommandTypeUnknown`, `CommandTypeQuery`, `CommandTypeModify`); zero value must be safe/explicit (`Unknown`).
+- **Enums**: `<Type><Value>` (`ToolOutcomeUnknown`, `ToolOutcomeSuccess`, `ToolOutcomeFailed`); zero value must be safe/explicit (`Unknown`).
 - **Query Methods**: Do **not** use `Get` prefixes (`LookupProvider`, `EffectiveContextWindow`, `EffectiveMaxOutputTokens`).
 - **Struct / Interface Suffixes**: `Repository`, `Snapshot`, `Manager`, `<Type>Options` (`app.Options` is the sole bare `Options` where multiple types exist).
 - **Package Boundaries**: Domain packages (`internal/config`, `internal/session`, `internal/memory`, `internal/target`) must not depend on UI, CLI, environment variables, or global state; adapters (`internal/preferences`, `internal/token`, `internal/session/file`) depend inward on domain packages.
