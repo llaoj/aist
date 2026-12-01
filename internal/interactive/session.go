@@ -378,11 +378,9 @@ func (s *Session) runModelStep(ctx context.Context, isFinalFollowUp bool) (*llm.
 
 	messages := s.buildRequestMessages(isFinalFollowUp)
 	resp, err := s.llm.Call(ctx, llm.CompletionRequest{
-		Messages:    messages,
-		Tools:       s.tools,
-		ToolChoice:  toolChoice,
-		Temperature: llm.Float64Ptr(0.0),
-		TopP:        llm.Float64Ptr(0.2),
+		Messages:   messages,
+		Tools:      s.tools,
+		ToolChoice: toolChoice,
 	})
 	if err != nil {
 		return nil, s.handleModelCallError(err)

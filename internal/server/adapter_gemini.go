@@ -425,16 +425,38 @@ func lowerGeminiToolConfig(raw json.RawMessage) *geminiToolConfig {
 }
 
 func buildGeminiGenerationConfig(in openAIInboundRequest, candidate modelCandidate) *geminiGenerationConfig {
+	temp := in.Temperature
+	if override := extraFloat64(candidate.ExtraBody, "temperature"); override != nil {
+		temp = override
+	}
+	topP := in.TopP
+	if override := extraFloat64(candidate.ExtraBody, "topP", "top_p"); override != nil {
+		topP = override
+	}
 	cfg := &geminiGenerationConfig{
 		MaxOutputTokens: clampMaxTokens(in.MaxTokens, candidate.MaxOutputTokens),
-		Temperature:     in.Temperature,
-		TopP:            in.TopP,
+		Temperature:     temp,
+		TopP:            topP,
 		ThinkingConfig:  geminiThinkingConfig(candidate.ExtraBody),
 	}
 	if cfg.MaxOutputTokens == 0 && cfg.Temperature == nil && cfg.TopP == nil && len(cfg.ThinkingConfig) == 0 {
 		return nil
 	}
 	return cfg
+}
+
+func extraFloat64(extraBody map[string]json.RawMessage, keys ...string) *float64 {
+	for _, key := range keys {
+		raw := extraBody[key]
+		if len(raw) == 0 {
+			continue
+		}
+		var v *float64
+		if json.Unmarshal(raw, &v) == nil && v != nil {
+			return v
+		}
+	}
+	return nil
 }
 
 // geminiThinkingConfig reads extra_body: "thinkingConfig" is passed through

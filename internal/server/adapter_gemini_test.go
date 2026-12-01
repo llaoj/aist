@@ -433,3 +433,90 @@ func TestGeminiAdapterLegacyModelOmitsIDsAndThinkingOptions(t *testing.T) {
 		t.Fatalf("toolConfig must be omitted when no tools are declared: %s", string(sent2))
 	}
 }
+
+func TestGeminiExtraBodySamplingOverrides(t *testing.T) {
+	t.Run("omits generationConfig when request and candidate leave sampling unset", func(t *testing.T) {
+		req, err := geminiUpstreamAdapter{}.BuildRequest(
+			context.Background(),
+			"https://generativelanguage.googleapis.com/v1beta",
+			"k",
+			modelCandidate{Model: "gemini-3-flash"},
+			[]byte(`{"messages":[{"role":"user","content":"hi"}]}`),
+		)
+		if err != nil {
+			t.Fatalf("BuildRequest: %v", err)
+		}
+		sentBytes, err := io.ReadAll(req.Body)
+		if err != nil {
+			t.Fatalf("ReadAll: %v", err)
+		}
+		var parsed geminiRequest
+		if err := json.Unmarshal(sentBytes, &parsed); err != nil {
+			t.Fatalf("unmarshal: %v", err)
+		}
+		if parsed.GenerationConfig != nil {
+			t.Fatalf("GenerationConfig = %+v, want nil", parsed.GenerationConfig)
+		}
+	})
+
+	cases := []struct {
+		name      string
+		extraJSON string
+		wantTemp  float64
+		wantTopP  float64
+	}{
+		{
+			name:      "overrides request sampling with temperature and topP",
+			extraJSON: `{"temperature": 0.7, "topP": 0.95}`,
+			wantTemp:  0.7,
+			wantTopP:  0.95,
+		},
+		{
+			name:      "overrides request sampling with temperature and snake_case top_p",
+			extraJSON: `{"temperature": 0.3, "top_p": 0.85}`,
+			wantTemp:  0.3,
+			wantTopP:  0.85,
+		},
+		{
+			name:      "ignores null override and preserves request values",
+			extraJSON: `{"temperature": null, "topP": 0.8}`,
+			wantTemp:  0.1,
+			wantTopP:  0.8,
+		},
+	}
+
+	openAIBody := []byte(`{"messages":[{"role":"user","content":"hi"}],"temperature":0.1,"top_p":0.2}`)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			extraBody, err := decodeModelExtraBody(tc.extraJSON)
+			if err != nil {
+				t.Fatalf("decodeModelExtraBody: %v", err)
+			}
+			req, err := geminiUpstreamAdapter{}.BuildRequest(
+				context.Background(),
+				"https://generativelanguage.googleapis.com/v1beta",
+				"k",
+				modelCandidate{Model: "gemini-3-flash", ExtraBody: extraBody},
+				openAIBody,
+			)
+			if err != nil {
+				t.Fatalf("BuildRequest: %v", err)
+			}
+			sentBytes, err := io.ReadAll(req.Body)
+			if err != nil {
+				t.Fatalf("ReadAll: %v", err)
+			}
+			var parsed geminiRequest
+			if err := json.Unmarshal(sentBytes, &parsed); err != nil {
+				t.Fatalf("unmarshal: %v", err)
+			}
+			cfg := parsed.GenerationConfig
+			if cfg == nil || cfg.Temperature == nil || cfg.TopP == nil {
+				t.Fatalf("GenerationConfig = %+v, expected Temperature and TopP", cfg)
+			}
+			if *cfg.Temperature != tc.wantTemp || *cfg.TopP != tc.wantTopP {
+				t.Fatalf("got temperature=%v topP=%v, want temperature=%v topP=%v", *cfg.Temperature, *cfg.TopP, tc.wantTemp, tc.wantTopP)
+			}
+		})
+	}
+}

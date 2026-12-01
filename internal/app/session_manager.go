@@ -74,8 +74,6 @@ func (s llmCompactor) Compact(ctx context.Context, req session.CompactionRequest
 			{Role: "system", Content: llm.StringPtr(compactionPrompt(s.prompts))},
 			{Role: "user", Content: llm.StringPtr(strings.Join(parts, "\n\n"))},
 		},
-		Temperature: llm.Float64Ptr(0.0),
-		TopP:        llm.Float64Ptr(0.1),
 	})
 	if err != nil {
 		if errors.Is(err, interactive.ErrInterrupted) {
