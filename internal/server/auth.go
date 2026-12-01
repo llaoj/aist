@@ -1,6 +1,7 @@
 package server
 
 import (
+	"github.com/llaoj/aist/internal/buildinfo"
 	"github.com/pocketbase/pocketbase/core"
 )
 
@@ -25,6 +26,7 @@ func (s *API) attachAccountConfig(e *core.RecordAuthRequestEvent) error {
 		meta = map[string]any{}
 	}
 	meta["config"] = cfg
+	meta["server_version"] = buildinfo.Default.Version
 	e.Meta = meta
 
 	return e.Next()

@@ -57,7 +57,7 @@ Either create a user directly in the `users` collection (assigning `allowed_mode
 Then install and connect the matching `aist` client directly from your server:
 
 ```bash
-curl -fsSL http://127.0.0.1:8090/run.sh | sh
+curl -fL -# http://127.0.0.1:8090/run.sh | sh
 ```
 
 Verify server health anytime:

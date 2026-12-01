@@ -13,7 +13,7 @@ The `aist` client is distributed as a static zero-dependency binary (`CGO_ENABLE
 Every AIST server hosts `/run.sh` and its matching client release archives under `/releases/client/`:
 
 ```bash
-curl -fsSL https://<your-server>/run.sh | sh
+curl -fL -# https://<your-server>/run.sh | sh
 ```
 
 ### Version Matching Behavior

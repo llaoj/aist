@@ -350,3 +350,57 @@ func TestTerminalQuestionPrompterSelectAndCustomInput(t *testing.T) {
 		}
 	})
 }
+
+func TestFormatUpgradeHintAndWelcomeBanner(t *testing.T) {
+	zh := i18n.New("zh")
+	if got := formatUpgradeHint(zh, "v0.7.10", "v0.7.12", "https://aistrun.cc/"); got != "发现新版本 v0.7.12，运行以下命令升级:\ncurl -fL -# https://aistrun.cc/run.sh | sh" {
+		t.Fatalf("zh upgrade hint = %q", got)
+	}
+	en := i18n.New("en")
+	if got := formatUpgradeHint(en, "v0.7.10", "v0.7.12", "https://aistrun.cc"); got != "New version v0.7.12 available, run to upgrade:\ncurl -fL -# https://aistrun.cc/run.sh | sh" {
+		t.Fatalf("en upgrade hint = %q", got)
+	}
+	for _, tc := range []struct {
+		name   string
+		client string
+		server string
+		url    string
+	}{
+		{"equal", "v0.7.12", "v0.7.12", "https://aistrun.cc"},
+		{"older server", "v0.7.12", "v0.7.11", "https://aistrun.cc"},
+		{"dev build", "unknown", "v0.7.12", "https://aistrun.cc"},
+		{"empty server url", "v0.7.10", "v0.7.12", ""},
+	} {
+		if got := formatUpgradeHint(zh, tc.client, tc.server, tc.url); got != "" {
+			t.Fatalf("%s: expected empty hint, got %q", tc.name, got)
+		}
+	}
+
+	oldNoColor := color.NoColor
+	color.NoColor = false
+	defer func() { color.NoColor = oldNoColor }()
+
+	hint := formatUpgradeHint(zh, "v0.7.10", "v0.7.12", "https://aistrun.cc")
+	withHint := captureOutput(t, func() {
+		(terminalRenderer{translator: zh, upgradeHint: hint}).RenderWelcome("v0.7.10")
+	})
+	if !strings.Contains(withHint, "---\n\n\x1b[33m") {
+		t.Fatalf("expected upgrade hint as a separate yellow block after banner, got %q", withHint)
+	}
+	for _, line := range strings.Split(hint, "\n") {
+		if !strings.Contains(withHint, "\x1b[33m"+line) {
+			t.Fatalf("expected yellow upgrade hint line %q in welcome banner, got %q", line, withHint)
+		}
+	}
+	plainWithHint := ansi.Strip(withHint)
+	if !strings.HasSuffix(plainWithHint, "\n\n") || strings.Contains(plainWithHint, "\n\n\n") {
+		t.Fatalf("welcome banner with hint must have single blank lines around regions: %q", withHint)
+	}
+
+	withoutHint := captureOutput(t, func() {
+		(terminalRenderer{translator: zh}).RenderWelcome("v0.7.12")
+	})
+	if strings.Contains(withoutHint, "run.sh") {
+		t.Fatalf("unexpected upgrade hint when empty: %q", withoutHint)
+	}
+}

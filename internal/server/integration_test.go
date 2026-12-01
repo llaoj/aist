@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/llaoj/aist/internal/buildinfo"
 	_ "github.com/llaoj/aist/migrations"
 	"github.com/pocketbase/pocketbase/apis"
 	"github.com/pocketbase/pocketbase/core"
@@ -163,7 +164,8 @@ type pbAuthResponse struct {
 		Email string `json:"email"`
 	} `json:"record"`
 	Meta struct {
-		Config clientAccountConfig `json:"config"`
+		Config        clientAccountConfig `json:"config"`
+		ServerVersion string              `json:"server_version"`
 	} `json:"meta"`
 }
 
@@ -377,6 +379,10 @@ func TestLoginRejectsUsernameIdentity(t *testing.T) {
 }
 
 func TestRefreshFlow(t *testing.T) {
+	origBuild := buildinfo.Default
+	t.Cleanup(func() { buildinfo.Default = origBuild })
+	buildinfo.Set("v0.7.12", "abc1234", "2026-12-01")
+
 	app, srv := setupServer(t)
 	carol := createUser(t, app, "carol", "carolpw123")
 	configureUser(t, app, carol, nil)
@@ -394,6 +400,9 @@ func TestRefreshFlow(t *testing.T) {
 	}
 	if refreshed.Meta.Config.SchemaVersion != 1 {
 		t.Fatalf("config not returned: %+v", refreshed.Meta.Config)
+	}
+	if refreshed.Meta.ServerVersion != "v0.7.12" {
+		t.Fatalf("server_version = %q, want v0.7.12", refreshed.Meta.ServerVersion)
 	}
 
 	w = doJSON(t, h, http.MethodPost, "/api/collections/users/auth-refresh", "Bearer bogus", "")

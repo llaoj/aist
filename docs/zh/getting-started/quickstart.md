@@ -13,7 +13,7 @@
 在 Linux 或 macOS 终端执行：
 
 ```bash
-curl -fsSL https://aistrun.cc/run.sh | sh
+curl -fL -# https://aistrun.cc/run.sh | sh
 ```
 
 如果机器上只有 `wget`：

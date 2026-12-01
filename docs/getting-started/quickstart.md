@@ -13,7 +13,7 @@ You can try AIST in under two minutes using the public trial server at `https://
 Run the bootstrap script on Linux or macOS (`amd64` / `arm64`, plus `linux/arm`, `linux/386`, and `linux/riscv64`):
 
 ```bash
-curl -fsSL https://aistrun.cc/run.sh | sh
+curl -fL -# https://aistrun.cc/run.sh | sh
 ```
 
 Or with `wget`:

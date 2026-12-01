@@ -152,7 +152,8 @@ type AuthRecord struct {
 
 // AuthMeta is the auth response metadata.
 type AuthMeta struct {
-	Config AccountConfig `json:"config"`
+	Config        AccountConfig `json:"config"`
+	ServerVersion string        `json:"server_version,omitempty"`
 }
 
 // AuthResponse is returned by PocketBase auth and auth-refresh.

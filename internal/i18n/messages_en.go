@@ -5,6 +5,7 @@ var EnglishMessages = map[string]string{
 	// Interactive mode messages
 	"interactive.welcome":               "Welcome to AI Shell assistanT (AIST)",
 	"interactive.exit_hint":             "Tip: Esc cancels a request, Ctrl+C exits",
+	"interactive.upgrade_hint":          "New version %s available, run to upgrade:\ncurl -fL -# %s/run.sh | sh",
 	"interactive.input_prompt":          "User:",
 	"interactive.input_key_hint":        "Enter to send · Ctrl+C to exit",
 	"interactive.goodbye":               "Goodbye!",

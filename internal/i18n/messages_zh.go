@@ -5,6 +5,7 @@ var ChineseMessages = map[string]string{
 	// Interactive mode messages
 	"interactive.welcome":               "欢迎使用 AI Shell assistanT (AIST)",
 	"interactive.exit_hint":             "提示: Esc 取消请求，Ctrl+C 退出",
+	"interactive.upgrade_hint":          "发现新版本 %s，运行以下命令升级:\ncurl -fL -# %s/run.sh | sh",
 	"interactive.input_prompt":          "用户:",
 	"interactive.input_key_hint":        "Enter 发送 · Ctrl+C 退出",
 	"interactive.goodbye":               "再见！",

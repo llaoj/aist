@@ -6,7 +6,7 @@
 # outdated, then executes aist. It is served by the aist server, which injects
 # its own URL so the client is downloaded from, and logs in to, that server:
 #
-#   curl -fsSL https://<server>/run.sh | sh
+#   curl -fL -# https://<server>/run.sh | sh
 #   wget -qO- https://<server>/run.sh | sh
 #
 # Release layout:

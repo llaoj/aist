@@ -57,7 +57,7 @@ docker compose exec server su-exec aist server superuser upsert admin@example.co
 随后在目标机器上直接从你的服务端拉取配套客户端并登录：
 
 ```bash
-curl -fsSL http://127.0.0.1:8090/run.sh | sh
+curl -fL -# http://127.0.0.1:8090/run.sh | sh
 ```
 
 随时检查服务端健康状态与版本：

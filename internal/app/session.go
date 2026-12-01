@@ -18,7 +18,8 @@ import (
 
 // terminalRenderer is the terminal implementation of interactive.Renderer.
 type terminalRenderer struct {
-	translator *i18n.I18n
+	translator  *i18n.I18n
+	upgradeHint string
 }
 
 func (r terminalRenderer) RenderWelcome(version string) {
@@ -26,6 +27,7 @@ func (r terminalRenderer) RenderWelcome(version string) {
 		r.translator.T("interactive.welcome"),
 		version,
 		r.translator.T("interactive.exit_hint"),
+		r.upgradeHint,
 	)
 }
 

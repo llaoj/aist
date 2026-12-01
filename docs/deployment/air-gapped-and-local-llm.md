@@ -5,7 +5,7 @@ AIST is designed from the ground up to operate inside completely isolated enterp
 ## Why AIST Works Offline Out of the Box
 
 1. **Bundled Client Distribution**: `ghcr.io/llaoj/aist-server` embeds all 7 Linux/macOS client `.tar.gz` archives and `checksums.txt` inside `/usr/share/aist/client` (~28 MB compressed, ~42 MB total image).
-2. **Self-Contained Bootstrap Script**: When an internal server runs `curl -fsSL https://aist.corp.internal/run.sh | sh`, `run.sh` downloads `aist` directly from `https://aist.corp.internal/releases/client/` — **zero calls to GitHub, CDNjs, or external registries**.
+2. **Self-Contained Bootstrap Script**: When an internal server runs `curl -fL -# https://aist.corp.internal/run.sh | sh`, `run.sh` downloads `aist` directly from `https://aist.corp.internal/releases/client/` — **zero calls to GitHub, CDNjs, or external registries**.
 3. **Strict Self-Hosted Web Assets**: All HTML, CSS, SVG logos, and JS in `/` and `/register` are embedded in the `server` Go binary.
 
 ## Step 1: Import the Server Image into Your Air-Gapped Network
@@ -76,7 +76,7 @@ Expose Ollama to your AIST server container and create:
 On any Linux or macOS machine inside the intranet:
 
 ```bash
-curl -fsSL https://aist.corp.internal/run.sh | sh
+curl -fL -# https://aist.corp.internal/run.sh | sh
 ```
 
 Data never leaves your private network.

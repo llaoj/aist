@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/llaoj/aist/internal/auth"
 	"github.com/llaoj/aist/internal/buildinfo"
@@ -50,6 +51,8 @@ type AccountProvider interface {
 	AccessTokenSource() llm.AccessTokenSource
 	// ProxyBaseURL returns the proxy endpoint derived from the server URL.
 	ProxyBaseURL() string
+	// ServerURL returns the normalized base URL of the target server.
+	ServerURL() string
 }
 
 // runtime holds dependencies derived from an account configuration snapshot.
@@ -68,8 +71,10 @@ type runtime struct {
 
 // App is the composition root for configuration, LLM and sessions.
 type App struct {
-	settings *config.Settings
-	runtime  runtime
+	settings      *config.Settings
+	runtime       runtime
+	serverVersion string
+	serverURL     string
 }
 
 // New loads the account configuration from the server and assembles runtime
@@ -120,8 +125,10 @@ func New(ctx context.Context, opts Options) (*App, error) {
 	}
 
 	return &App{
-		settings: settings,
-		runtime:  runtimeDeps,
+		settings:      settings,
+		runtime:       runtimeDeps,
+		serverVersion: authResponse.Meta.ServerVersion,
+		serverURL:     account.ServerURL(),
 	}, nil
 }
 
@@ -139,12 +146,14 @@ func newDefaultAccountProvider(stateStore *state.Root) (AccountProvider, error) 
 	return managerAccount{
 		manager:      manager,
 		proxyBaseURL: client.ProxyBaseURL(),
+		serverURL:    client.ServerURL(),
 	}, nil
 }
 
 type managerAccount struct {
 	manager      *auth.Manager
 	proxyBaseURL string
+	serverURL    string
 }
 
 func (a managerAccount) Startup(ctx context.Context) (*remote.AuthResponse, error) {
@@ -157,6 +166,10 @@ func (a managerAccount) AccessTokenSource() llm.AccessTokenSource {
 
 func (a managerAccount) ProxyBaseURL() string {
 	return a.proxyBaseURL
+}
+
+func (a managerAccount) ServerURL() string {
+	return a.serverURL
 }
 
 // Settings returns the current account configuration snapshot.
@@ -187,6 +200,7 @@ func (a *App) NewSessionWithID(id string, mode interactive.Mode) (*interactive.S
 		pipeReader = os.Stdin
 	}
 	translator := a.runtime.translator
+	upgradeHint := formatUpgradeHint(translator, buildinfo.Default.Version, a.serverVersion, a.serverURL)
 	return interactive.NewSession(interactive.SessionOptions{
 		LLM:                  a.runtime.serverModel,
 		SessionManager:       sessionManager,
@@ -199,7 +213,7 @@ func (a *App) NewSessionWithID(id string, mode interactive.Mode) (*interactive.S
 		FileEditor:           a.runtime.fileEditor,
 		FileEditConfirmer:    a.runtime.filePrompter,
 		InputReader:          terminalInput{translator: translator},
-		Renderer:             terminalRenderer{translator: translator},
+		Renderer:             terminalRenderer{translator: translator, upgradeHint: upgradeHint},
 		CommandConfirmer:     terminalConfirmer{translator: translator},
 		ShellCommandExecutor: shellCommandExecutor{commandRunner: a.runtime.commandRunner},
 		UserQuestionPrompter: terminalQuestionPrompter{translator: translator},
@@ -214,4 +228,12 @@ func (a *App) ListSessions(ctx context.Context) ([]session.SessionInfo, error) {
 		return nil, fmt.Errorf("session storage is unavailable")
 	}
 	return a.runtime.sessionRepository.List(ctx)
+}
+
+func formatUpgradeHint(translator *i18n.I18n, clientVersion, serverVersion, serverURL string) string {
+	trimmedURL := strings.TrimRight(strings.TrimSpace(serverURL), "/")
+	if trimmedURL == "" || !buildinfo.IsNewerVersion(serverVersion, clientVersion) {
+		return ""
+	}
+	return translator.T("interactive.upgrade_hint", strings.TrimSpace(serverVersion), trimmedURL)
 }

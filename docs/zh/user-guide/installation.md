@@ -13,7 +13,7 @@
 任何一台 AIST 服务端都自带 `/run.sh` 脚本，并在 `/releases/client/` 下托管同版本客户端安装包：
 
 ```bash
-curl -fsSL https://<你的服务端地址>/run.sh | sh
+curl -fL -# https://<你的服务端地址>/run.sh | sh
 ```
 
 ### 版本对齐策略

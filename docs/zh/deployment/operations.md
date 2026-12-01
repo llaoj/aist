@@ -40,7 +40,7 @@ docker compose exec server server version
    AIST_SERVER_VERSION=0.6.0 docker compose up -d
    ```
 3. 服务端启动时会在事务内自动执行增量迁移；
-4. 客户端用户下次执行 `curl -fsSL https://<服务端地址>/run.sh | sh` 时会自动静默升级至配套版本。
+4. 客户端用户下次执行 `curl -fL -# https://<服务端地址>/run.sh | sh` 时会自动静默升级至配套版本。
 
 ### 版本回滚
 
@@ -71,4 +71,4 @@ Fly.io 运维要点：
 - [ ] 后台 `Settings → Rate limits` 已开启限流开关
 - [ ] 后台 `Settings → Mail settings` 已测试通过 SMTP 发信（启用注册/OTP/找回密码时）
 - [ ] 管理后台 `/_/` 或管理员 API 已做好访问来源限制
-- [ ] 在干净机器执行 `curl -fsSL https://<服务端地址>/run.sh | sh` 完成安装、登录与首轮问答验证
+- [ ] 在干净机器执行 `curl -fL -# https://<服务端地址>/run.sh | sh` 完成安装、登录与首轮问答验证

@@ -31,6 +31,7 @@ type fakeAccount struct {
 	response     *remote.AuthResponse
 	err          error
 	proxyBaseURL string
+	serverURL    string
 }
 
 func (a fakeAccount) Startup(context.Context) (*remote.AuthResponse, error) {
@@ -43,6 +44,13 @@ func (a fakeAccount) AccessTokenSource() llm.AccessTokenSource {
 
 func (a fakeAccount) ProxyBaseURL() string {
 	return a.proxyBaseURL
+}
+
+func (a fakeAccount) ServerURL() string {
+	if a.serverURL != "" {
+		return a.serverURL
+	}
+	return strings.TrimSuffix(strings.TrimRight(a.proxyBaseURL, "/"), "/v1/proxy")
 }
 
 func testAccount(config remote.AccountConfig) fakeAccount {

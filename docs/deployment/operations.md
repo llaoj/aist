@@ -40,7 +40,7 @@ You have two safe ways to back up:
    AIST_SERVER_VERSION=0.6.0 docker compose up -d
    ```
 3. Built-in database migrations run automatically in a transaction on startup.
-4. Users upgrade their CLI automatically the next time they run `curl -fsSL https://<server>/run.sh | sh`.
+4. Users upgrade their CLI automatically the next time they run `curl -fL -# https://<server>/run.sh | sh`.
 
 ### Rollback
 
@@ -71,4 +71,4 @@ Operational notes on Fly.io:
 - [ ] **Rate limits** enabled in **Settings → Rate limits**
 - [ ] **SMTP** tested in **Settings → Mail settings** (if registration, OTP, or password reset is used)
 - [ ] `/_/` / superuser endpoints restricted via reverse proxy or Zero Trust
-- [ ] Fresh client verified end-to-end with `curl -fsSL https://<server>/run.sh | sh`
+- [ ] Fresh client verified end-to-end with `curl -fL -# https://<server>/run.sh | sh`

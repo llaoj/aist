@@ -5,7 +5,7 @@ AIST 从架构设计之初就完整支持无外网（Air-Gapped）企业内网�
 ## 为什么开箱支持完全断网运行
 
 1. **镜像内置全平台客户端**：`ghcr.io/llaoj/aist-server` 镜像（总大小约 42 MB）已在 `/usr/share/aist/client` 内置全部 7 个 Linux / macOS 平台的客户端压缩包与 `checksums.txt`。
-2. **闭环安装脚本**：内网机器执行 `curl -fsSL https://aist.corp.internal/run.sh | sh` 时，脚本直接从本服务端 `/releases/client/` 下载并校验二进制，**零外网请求，不依赖 GitHub 或公共 CDN**。
+2. **闭环安装脚本**：内网机器执行 `curl -fL -# https://aist.corp.internal/run.sh | sh` 时，脚本直接从本服务端 `/releases/client/` 下载并校验二进制，**零外网请求，不依赖 GitHub 或公共 CDN**。
 3. **零外部静态依赖**：落地页 `/` 与注册页 `/register` 的所有 HTML、CSS、SVG 与 JS 均已静态编译进 `server` 二进制。
 
 ## 第 1 步：离线导出并导入服务端镜像
@@ -76,7 +76,7 @@ vllm serve Qwen/Qwen2.5-32B-Instruct \
 在内网任意 Linux 或 macOS 机器上执行：
 
 ```bash
-curl -fsSL https://aist.corp.internal/run.sh | sh
+curl -fL -# https://aist.corp.internal/run.sh | sh
 ```
 
 即可完成离线安装、校验与登录。
