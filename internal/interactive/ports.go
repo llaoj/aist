@@ -86,6 +86,12 @@ type FileEditConfirmer interface {
 	ConfirmFileEdit(ctx context.Context, change *fileedit.Change) (Decision, error)
 }
 
+// UserQuestionPrompter asks the user a structured multiple-choice question
+// with a built-in custom free-text fallback.
+type UserQuestionPrompter interface {
+	AskUser(ctx context.Context, req tools.AskUserArgs) (string, error)
+}
+
 // NoticeLevel classifies short status messages.
 type NoticeLevel int
 

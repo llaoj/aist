@@ -58,6 +58,12 @@ func DecodeInvocation(toolName, arguments string) (ToolDisplay, error) {
 			return nil, err
 		}
 		return args, nil
+	case ToolAskUser:
+		args, err := ParseAskUserArgs(arguments)
+		if err != nil {
+			return nil, err
+		}
+		return args, nil
 	default:
 		return UnknownToolDisplay{Tool: toolName}, nil
 	}

@@ -149,7 +149,7 @@ func (r terminalRenderer) RenderHistoryHeader(text string) {
 }
 
 func (r terminalRenderer) RenderToolSummary(text string) {
-	color.HiBlack("[%s] %s", r.translator.T("tool.history.prefix"), text)
+	color.HiBlack("[%s] %s", r.translator.T("tool.history.prefix"), ui.SanitizeTerminalOutput(text))
 	ui.PrintRegionEnd()
 }
 
@@ -226,4 +226,85 @@ func (c terminalConfirmer) ask(prompt string) (interactive.Decision, error) {
 	default:
 		return interactive.DecisionSkip, nil
 	}
+}
+
+// terminalQuestionPrompter adapts PromptSelect + PromptEditor for ask_user.
+type terminalQuestionPrompter struct {
+	translator *i18n.I18n
+	selectFn   func(prompt, keyHint, confirmExitHint string, options []string) (int, error)
+	editorFn   func(prompt, keyHint, confirmExitHint string) (string, error)
+}
+
+func (p terminalQuestionPrompter) AskUser(ctx context.Context, req tools.AskUserArgs) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+
+	labels := make([]string, 0, len(req.Options)+1)
+	for _, opt := range req.Options {
+		label := sanitizeSingleLine(opt.Label)
+		desc := sanitizeSingleLine(opt.Description)
+		if desc != "" {
+			labels = append(labels, fmt.Sprintf("%s - %s", label, desc))
+		} else {
+			labels = append(labels, label)
+		}
+	}
+	labels = append(labels, p.translator.T("ask_user.other_option"))
+
+	selectFn := p.selectFn
+	if selectFn == nil {
+		selectFn = ui.PromptSelect
+	}
+	editorFn := p.editorFn
+	if editorFn == nil {
+		editorFn = ui.PromptCancelableEditor
+	}
+	question := ui.SanitizeTerminalOutput(req.Question)
+	selectKeyHint := p.translator.T("ask_user.key_hint")
+	customPrompt := p.translator.T("ask_user.custom_prompt")
+	customKeyHint := p.translator.T("ask_user.custom_key_hint")
+	confirmExitHint := p.translator.T("interactive.ctrl_c_confirm_exit")
+
+	for {
+		idx, err := selectFn(question, selectKeyHint, confirmExitHint, labels)
+		if err != nil {
+			if errors.Is(err, ui.ErrInterrupted) {
+				return "", interactive.ErrInterrupted
+			}
+			return "", err
+		}
+		if idx >= 0 && idx < len(req.Options) {
+			return req.Options[idx].Label, nil
+		}
+
+		for {
+			answer, err := editorFn(customPrompt, customKeyHint, confirmExitHint)
+			if err != nil {
+				if errors.Is(err, ui.ErrCanceled) {
+					break
+				}
+				if errors.Is(err, ui.ErrInterrupted) {
+					return "", interactive.ErrInterrupted
+				}
+				return "", err
+			}
+			if trimmed := strings.TrimSpace(answer); trimmed != "" {
+				return trimmed, nil
+			}
+		}
+	}
+}
+
+func sanitizeSingleLine(text string) string {
+	clean := ui.SanitizeTerminalOutput(text)
+	var parts []string
+	for _, line := range strings.FieldsFunc(clean, func(r rune) bool {
+		return r == '\r' || r == '\n'
+	}) {
+		if trimmed := strings.TrimSpace(line); trimmed != "" {
+			parts = append(parts, trimmed)
+		}
+	}
+	return strings.Join(parts, " ")
 }

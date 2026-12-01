@@ -60,6 +60,15 @@ func (s *Session) runToolCalls(ctx context.Context, calls []llm.ToolCall) (rejec
 			case DecisionRejectRemaining:
 				rejectRemaining = true
 			}
+		case tools.ToolAskUser:
+			if rejectRemaining {
+				s.appendToolReport(ctx, call.ID, tools.ToolOutcomeRejected, "", resultField("Detail", rejectedRemainingToolResult))
+				continue
+			}
+			if promptErr := s.handleAskUser(ctx, call); promptErr != nil {
+				s.appendRemainingToolResults(ctx, calls[i:], interruptedToolResult, tools.ToolOutcomeSkipped)
+				return false, promptErr
+			}
 		default:
 			s.appendToolResult(ctx, call.ID, fmt.Sprintf("Unknown tool %q. No action was taken.", call.Function.Name), tools.ToolOutcomeSkipped)
 		}

@@ -202,6 +202,7 @@ func (a *App) NewSessionWithID(id string, mode interactive.Mode) (*interactive.S
 		Renderer:             terminalRenderer{translator: translator},
 		CommandConfirmer:     terminalConfirmer{translator: translator},
 		ShellCommandExecutor: shellCommandExecutor{commandRunner: a.runtime.commandRunner},
+		UserQuestionPrompter: terminalQuestionPrompter{translator: translator},
 		PipeReader:           pipeReader,
 		Tools:                toolDefinitions(),
 	}), nil

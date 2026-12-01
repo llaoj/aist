@@ -21,6 +21,9 @@ import (
 // ErrInterrupted is returned when the user presses ctrl+c to quit the prompt.
 var ErrInterrupted = interactive.ErrInterrupted
 
+// ErrCanceled is returned when the user presses esc in a cancelable prompt.
+var ErrCanceled = errors.New("canceled")
+
 var keyHintStyle = color.New(color.Faint)
 
 type exitConfirmTimeoutMsg struct {
@@ -35,11 +38,13 @@ type inputModel struct {
 	confirmExitHint  string
 	confirmExitUntil time.Time
 	confirmExitSeq   int
+	allowCancel      bool
 	done             bool
 	interrupted      bool
+	canceled         bool
 }
 
-func newInputModel(prompt, keyHint, confirmExitHint string) inputModel {
+func newInputModel(prompt, keyHint, confirmExitHint string, allowCancel bool) inputModel {
 	ti := textarea.New()
 	ti.SetStyles(textarea.DefaultStyles(true))
 	ti.SetVirtualCursor(false)
@@ -64,6 +69,7 @@ func newInputModel(prompt, keyHint, confirmExitHint string) inputModel {
 		prompt:          prompt,
 		keyHint:         keyHint,
 		confirmExitHint: confirmExitHint,
+		allowCancel:     allowCancel,
 	}
 }
 
@@ -97,6 +103,14 @@ func (m inputModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.textArea.Blur()
 			m.done = true
 			return m, tea.Quit
+		case "esc":
+			if m.allowCancel {
+				m.confirmExitUntil = time.Time{}
+				m.textArea.Blur()
+				m.done = true
+				m.canceled = true
+				return m, tea.Quit
+			}
 		case "ctrl+c":
 			if m.confirmExitHint == "" || (!m.confirmExitUntil.IsZero() && time.Now().Before(m.confirmExitUntil)) {
 				m.textArea.Blur()
@@ -170,7 +184,16 @@ func readLine(r io.Reader) (string, error) {
 
 // PromptEditor displays a multi-line editor and returns its content.
 func PromptEditor(prompt, keyHint, confirmExitHint string) (string, error) {
-	model := newInputModel(prompt, keyHint, confirmExitHint)
+	return promptEditor(prompt, keyHint, confirmExitHint, false)
+}
+
+// PromptCancelableEditor displays a multi-line editor that returns ErrCanceled on Esc.
+func PromptCancelableEditor(prompt, keyHint, confirmExitHint string) (string, error) {
+	return promptEditor(prompt, keyHint, confirmExitHint, true)
+}
+
+func promptEditor(prompt, keyHint, confirmExitHint string, allowCancel bool) (string, error) {
+	model := newInputModel(prompt, keyHint, confirmExitHint, allowCancel)
 	p := tea.NewProgram(model)
 	final, err := p.Run()
 	// Compensate for the trailing newline in View() which prevents bubbletea's
@@ -185,6 +208,9 @@ func PromptEditor(prompt, keyHint, confirmExitHint string) (string, error) {
 	m := final.(inputModel)
 	if m.interrupted {
 		return "", ErrInterrupted
+	}
+	if m.canceled {
+		return "", ErrCanceled
 	}
 	return m.textArea.Value(), nil
 }

@@ -122,6 +122,7 @@ var ChineseMessages = map[string]string{
 	"tool.invoke.memory_search": "搜索记忆「%s」",
 	"tool.invoke.memory_save":   "保存记忆「%s」（%s）",
 	"tool.invoke.file_edit":     "编辑文件 %s",
+	"tool.invoke.ask_user":      "询问: %s",
 	"tool.invoke.unknown":       "未知工具「%s」",
 	"tool.target.local":         "本机",
 	"tool.mode.append":          "追加",
@@ -137,4 +138,11 @@ var ChineseMessages = map[string]string{
 	"file_edit.confirm":        "是否应用对 %s 的修改？",
 	"file_edit.modify_warning": "警告: 该操作将修改 %s，是否确定执行？",
 	"file_edit.updated":        "✓ 已更新文件: %s",
+
+	// Ask user messages
+	"ask_user.other_option":    "其他（自行输入）",
+	"ask_user.key_hint":        "↑↓ 选择 · Enter 确认 · Ctrl+C 退出会话",
+	"ask_user.custom_prompt":   "请输入你的回答:",
+	"ask_user.custom_key_hint": "Enter 提交 · Esc 返回选项 · Ctrl+C 退出",
+	"ask_user.replay":          "询问: %s -> %s",
 }

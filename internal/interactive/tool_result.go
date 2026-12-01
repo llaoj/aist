@@ -60,6 +60,8 @@ var knownToolResultKeys = map[string]bool{
 	"Command":   true,
 	"Path":      true,
 	"Sudo":      true,
+	"Question":  true,
+	"Answer":    true,
 }
 
 func parseToolResult(content string) parsedToolResult {

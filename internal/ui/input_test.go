@@ -57,7 +57,7 @@ var _ io.Reader = errReader{}
 
 func TestInputModelUsesNativeCursorAndEmitsNoIdleRedraws(t *testing.T) {
 	confirmHint := "再按一次 Ctrl+C 退出"
-	model := newInputModel("用户:", "Enter 发送 · Ctrl+C 退出", confirmHint)
+	model := newInputModel("用户:", "Enter 发送 · Ctrl+C 退出", confirmHint, false)
 	if model.textArea.VirtualCursor() {
 		t.Fatal("expected native terminal cursor (VirtualCursor == false)")
 	}
@@ -146,4 +146,29 @@ func TestInputModelUsesNativeCursorAndEmitsNoIdleRedraws(t *testing.T) {
 	_ = tty.Close()
 	_ = ptmx.Close()
 	<-copyDone
+}
+
+func TestInputModelEscCancelBehavior(t *testing.T) {
+	escMsg := tea.KeyPressMsg{Code: tea.KeyEscape}
+
+	t.Run("ignores esc when not cancelable", func(t *testing.T) {
+		m := newInputModel("用户:", "", "", false)
+		next, _ := m.Update(escMsg)
+		got := next.(inputModel)
+		if got.done || got.canceled {
+			t.Fatalf("expected esc ignored, got done=%v canceled=%v", got.done, got.canceled)
+		}
+	})
+
+	t.Run("cancels on esc when cancelable", func(t *testing.T) {
+		m := newInputModel("请输入你的回答:", "", "", true)
+		next, cmd := m.Update(escMsg)
+		got := next.(inputModel)
+		if !got.done || !got.canceled {
+			t.Fatalf("expected canceled on esc, got done=%v canceled=%v", got.done, got.canceled)
+		}
+		if cmd == nil {
+			t.Fatal("expected quit command on esc")
+		}
+	})
 }

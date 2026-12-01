@@ -122,6 +122,7 @@ var EnglishMessages = map[string]string{
 	"tool.invoke.memory_search": "Memory search %q",
 	"tool.invoke.memory_save":   "Memory save %q (%s)",
 	"tool.invoke.file_edit":     "File edit %s",
+	"tool.invoke.ask_user":      "Ask: %s",
 	"tool.invoke.unknown":       "Unknown tool %q",
 	"tool.target.local":         "local",
 	"tool.mode.append":          "append",
@@ -137,4 +138,11 @@ var EnglishMessages = map[string]string{
 	"file_edit.confirm":        "Apply this change to %s?",
 	"file_edit.modify_warning": "Warning: This will modify %s, are you sure?",
 	"file_edit.updated":        "✓ Updated file: %s",
+
+	// Ask user messages
+	"ask_user.other_option":    "Other (type your own answer)",
+	"ask_user.key_hint":        "↑↓ select · Enter confirm · Ctrl+C exit session",
+	"ask_user.custom_prompt":   "Your answer:",
+	"ask_user.custom_key_hint": "Enter to submit · Esc to go back · Ctrl+C to exit",
+	"ask_user.replay":          "Ask: %s -> %s",
 }

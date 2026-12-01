@@ -108,6 +108,7 @@ func toolDefinitions() []llm.ToolDefinition {
 		tools.MemorySearchDefinition(),
 		tools.MemorySaveDefinition(),
 		tools.FileEditDefinition(),
+		tools.AskUserDefinition(),
 	}
 	out := make([]llm.ToolDefinition, 0, len(defs))
 	for _, def := range defs {

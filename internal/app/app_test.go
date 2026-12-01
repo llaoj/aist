@@ -250,7 +250,7 @@ func TestToolDefinitionsIncludeMemoryTools(t *testing.T) {
 			t.Fatalf("tool %s has no schema", def.Name)
 		}
 	}
-	for _, want := range []string{"shell_execute", "memory_search", "memory_save", "file_edit"} {
+	for _, want := range []string{"shell_execute", "memory_search", "memory_save", "file_edit", "ask_user"} {
 		if !names[want] {
 			t.Fatalf("missing tool %s: %+v", want, names)
 		}

@@ -81,6 +81,8 @@ func (s *Session) replayToolMessage(message session.Message, entry replayedToolC
 		s.replayFileEdit(message, entry, toolsDispatched)
 	case tools.ToolMemorySave:
 		s.replayMemorySave(message, entry)
+	case tools.ToolAskUser:
+		s.replayAskUser(message, entry)
 	case tools.ToolMemorySearch:
 	default:
 		display, err := tools.DecodeInvocation(entry.call.Function.Name, entry.call.Function.Arguments)
@@ -238,6 +240,23 @@ func (s *Session) replayMemorySave(message session.Message, entry replayedToolCa
 		notice += " — " + summary
 	}
 	s.renderer.RenderNotice(NoticeLevelSuccess, notice)
+}
+
+func (s *Session) replayAskUser(message session.Message, entry replayedToolCall) {
+	args, err := tools.ParseAskUserArgs(entry.call.Function.Arguments)
+	if err != nil {
+		return
+	}
+	parsed := parseToolResult(message.Content)
+	detail := parsed.Fields["Detail"]
+	if detail == rejectedRemainingToolResult || detail == followUpLimitToolResult || detail == interruptedToolResult {
+		return
+	}
+	if answer := strings.TrimSpace(parsed.Fields["Answer"]); answer != "" {
+		s.renderer.RenderToolSummary(s.translator.T("ask_user.replay", args.Question, answer))
+		return
+	}
+	s.renderer.RenderToolSummary(args.FormatResult(message.ToolOutcome, s.translator))
 }
 
 func maxSessionStepIndex(calls []session.ToolCall) int {

@@ -42,6 +42,7 @@ type SessionOptions struct {
 	Renderer             Renderer
 	CommandConfirmer     CommandConfirmer
 	ShellCommandExecutor ShellCommandExecutor
+	UserQuestionPrompter UserQuestionPrompter
 	PipeReader           io.Reader
 	Tools                []llm.ToolDefinition
 	// SessionManager is the durable session orchestrator. When nil, a private
@@ -72,6 +73,7 @@ type Session struct {
 	renderer             Renderer
 	commandConfirmer     CommandConfirmer
 	shellCommandExecutor ShellCommandExecutor
+	userQuestionPrompter UserQuestionPrompter
 	pipeReader           io.Reader
 	pendingPipeInput     string
 	tools                []llm.ToolDefinition
@@ -99,6 +101,7 @@ func NewSession(opts SessionOptions) *Session {
 		renderer:             opts.Renderer,
 		commandConfirmer:     opts.CommandConfirmer,
 		shellCommandExecutor: opts.ShellCommandExecutor,
+		userQuestionPrompter: opts.UserQuestionPrompter,
 		pipeReader:           opts.PipeReader,
 		tools:                opts.Tools,
 	}

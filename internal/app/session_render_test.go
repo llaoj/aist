@@ -220,6 +220,7 @@ func TestTerminalRendererSanitizesControlSequencesAcrossAllOutputs(t *testing.T)
 		renderer.RenderUserMessage("\x1b[?3h用户提问\x1b[8;40;120t")
 		renderer.RenderExecutionOutput("\x1b[?3l\x1b[32m正常日志\x1b[0m\x1bc")
 		renderer.RenderAssistantMessage("**结论**：\x1b[8;50;132t一切正常\x1b]0;hijack\x07")
+		renderer.RenderToolSummary("询问: \x1b[?3h检查哪台\x1b]0;hijack\x07 -> web1")
 	})
 
 	for _, forbidden := range []string{"\x1b[?3h", "\x1b[?3l", "\x1b[8;", "\x1bc", "\x1b]0;"} {
@@ -227,9 +228,125 @@ func TestTerminalRendererSanitizesControlSequencesAcrossAllOutputs(t *testing.T)
 			t.Fatalf("rendered output leaked dangerous control sequence %q: %q", forbidden, out)
 		}
 	}
-	for _, want := range []string{"用户提问", "\x1b[32m正常日志\x1b[0m", "结论", "一切正常"} {
+	for _, want := range []string{"用户提问", "\x1b[32m正常日志\x1b[0m", "结论", "一切正常", "[工具] 询问: 检查哪台 -> web1"} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("rendered output missing %q: %q", want, out)
 		}
 	}
+}
+
+func TestTerminalQuestionPrompterSelectAndCustomInput(t *testing.T) {
+	req := tools.AskUserArgs{
+		Question: "选择排查目标",
+		Options: []tools.AskUserOption{
+			{Label: "web1", Description: "502 最多"},
+			{Label: "web2"},
+		},
+	}
+
+	t.Run("picks preset option", func(t *testing.T) {
+		var gotOptions []string
+		prompter := terminalQuestionPrompter{
+			translator: i18n.New("zh"),
+			selectFn: func(prompt, keyHint, confirmExitHint string, options []string) (int, error) {
+				gotOptions = options
+				return 0, nil
+			},
+		}
+		answer, err := prompter.AskUser(context.Background(), req)
+		if err != nil {
+			t.Fatalf("AskUser: %v", err)
+		}
+		if answer != "web1" {
+			t.Fatalf("answer = %q, want web1", answer)
+		}
+		if len(gotOptions) != 3 || gotOptions[0] != "web1 - 502 最多" || gotOptions[1] != "web2" || gotOptions[2] != "其他（自行输入）" {
+			t.Fatalf("options = %+v", gotOptions)
+		}
+	})
+
+	t.Run("sanitizes option control sequences and collapses newlines", func(t *testing.T) {
+		var gotOptions []string
+		prompter := terminalQuestionPrompter{
+			translator: i18n.New("zh"),
+			selectFn: func(prompt, keyHint, confirmExitHint string, options []string) (int, error) {
+				gotOptions = options
+				return 0, nil
+			},
+		}
+		dirtyReq := tools.AskUserArgs{
+			Question: "选择\x1b[?3h目标",
+			Options: []tools.AskUserOption{
+				{Label: "web1\x1b]0;hijack\x07\n主机", Description: "502 最多\r\n  优先排查"},
+				{Label: "web2"},
+			},
+		}
+		if _, err := prompter.AskUser(context.Background(), dirtyReq); err != nil {
+			t.Fatalf("AskUser: %v", err)
+		}
+		if gotOptions[0] != "web1 主机 - 502 最多 优先排查" {
+			t.Fatalf("sanitized option = %q, want %q", gotOptions[0], "web1 主机 - 502 最多 优先排查")
+		}
+	})
+
+	t.Run("esc in custom editor returns to options with hint", func(t *testing.T) {
+		selectChoices := []int{2, 1}
+		var gotKeyHint string
+		prompter := terminalQuestionPrompter{
+			translator: i18n.New("zh"),
+			selectFn: func(string, string, string, []string) (int, error) {
+				next := selectChoices[0]
+				selectChoices = selectChoices[1:]
+				return next, nil
+			},
+			editorFn: func(_ string, keyHint string, _ string) (string, error) {
+				gotKeyHint = keyHint
+				return "", ui.ErrCanceled
+			},
+		}
+		answer, err := prompter.AskUser(context.Background(), req)
+		if err != nil {
+			t.Fatalf("AskUser back to options: %v", err)
+		}
+		if answer != "web2" {
+			t.Fatalf("answer = %q, want web2", answer)
+		}
+		if gotKeyHint != "Enter 提交 · Esc 返回选项 · Ctrl+C 退出" {
+			t.Fatalf("custom keyHint = %q", gotKeyHint)
+		}
+	})
+
+	t.Run("picks custom other option and skips blank input", func(t *testing.T) {
+		inputs := []string{"   ", "  只看 web3  "}
+		prompter := terminalQuestionPrompter{
+			translator: i18n.New("zh"),
+			selectFn: func(string, string, string, []string) (int, error) {
+				return 2, nil
+			},
+			editorFn: func(string, string, string) (string, error) {
+				next := inputs[0]
+				inputs = inputs[1:]
+				return next, nil
+			},
+		}
+		answer, err := prompter.AskUser(context.Background(), req)
+		if err != nil {
+			t.Fatalf("AskUser custom: %v", err)
+		}
+		if answer != "只看 web3" {
+			t.Fatalf("answer = %q, want 只看 web3", answer)
+		}
+	})
+
+	t.Run("maps ui.ErrInterrupted to interactive.ErrInterrupted", func(t *testing.T) {
+		prompter := terminalQuestionPrompter{
+			translator: i18n.New("zh"),
+			selectFn: func(string, string, string, []string) (int, error) {
+				return 0, ui.ErrInterrupted
+			},
+		}
+		if _, err := prompter.AskUser(context.Background(), req); !errors.Is(err, interactive.ErrInterrupted) {
+			t.Fatalf("err = %v, want interactive.ErrInterrupted", err)
+		}
+	})
 }
