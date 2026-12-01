@@ -144,12 +144,12 @@ func (r terminalRenderer) RenderTurnComplete() {
 }
 
 func (r terminalRenderer) RenderHistoryHeader(text string) {
-	color.HiBlack("─────── %s ───────", text)
+	color.New(color.Faint).Printf("─────── %s ───────\n", text)
 	ui.PrintRegionEnd()
 }
 
 func (r terminalRenderer) RenderToolSummary(text string) {
-	color.HiBlack("[%s] %s", r.translator.T("tool.history.prefix"), ui.SanitizeTerminalOutput(text))
+	fmt.Printf("[%s] %s\n", r.translator.T("tool.history.prefix"), ui.SanitizeTerminalOutput(text))
 	ui.PrintRegionEnd()
 }
 

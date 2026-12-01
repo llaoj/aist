@@ -13,7 +13,7 @@ var (
 	diffHunk       = color.New(color.FgCyan)
 	diffAdded      = color.New(color.FgGreen)
 	diffRemoved    = color.New(color.FgRed)
-	diffMeta       = color.New(color.FgHiBlack)
+	diffMeta       = color.New(color.Faint)
 )
 
 // ColorizeDiff applies git-style colours to a unified diff: red for removed

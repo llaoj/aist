@@ -10,9 +10,9 @@ import (
 func PrintWelcome(welcome, version, exitHint string) {
 	titleLine := fmt.Sprintf("%s %s", welcome, version)
 	sep := SeparatorLineWidth(max(lipgloss.Width(titleLine), lipgloss.Width(exitHint)))
-	color.Cyan(sep + "\n")
-	color.New(color.FgCyan).Printf("%s\n", titleLine)
-	color.Cyan(exitHint + "\n")
-	color.Cyan(sep + "\n")
+	fmt.Println(sep)
+	color.New(color.Bold).Println(titleLine)
+	keyHintStyle.Println(exitHint)
+	fmt.Println(sep)
 	PrintRegionEnd()
 }

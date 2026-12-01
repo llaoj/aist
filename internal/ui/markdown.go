@@ -22,12 +22,10 @@ var markdownParser = goldmark.New(
 // Markdown styles. fatih/color disables colour automatically when stdout is
 // not a terminal, so the structural layout stays usable when redirected.
 var (
-	mdHeading = color.New(color.Bold, color.FgHiCyan)
+	mdHeading = color.New(color.Bold)
 	mdBold    = color.New(color.Bold)
 	mdItalic  = color.New(color.Italic)
-	mdCode    = color.New(color.FgHiYellow)
 	mdDim     = color.New(color.Faint)
-	mdQuote   = color.New(color.FgHiBlack)
 )
 
 // RenderMarkdown renders Markdown into styled terminal output using goldmark's
@@ -71,7 +69,7 @@ func (r *mdRenderer) block(n ast.Node, indent int) {
 	case *ast.ThematicBreak:
 		r.write(pad + mdDim.Sprint(strings.Repeat("─", 40)) + "\n\n")
 	case *ast.Blockquote:
-		r.write(prefixLines(r.render(node), pad+mdQuote.Sprint("│ ")) + "\n")
+		r.write(prefixLines(r.render(node), pad+mdDim.Sprint("│ ")) + "\n")
 	case *ast.List:
 		r.list(node, indent)
 	case *extast.Table:
@@ -105,7 +103,7 @@ func (r *mdRenderer) codeBlock(lines *gmtext.Segments, indent int) {
 	pad := indentString(indent + 1)
 	for i := 0; i < lines.Len(); i++ {
 		seg := lines.At(i)
-		r.write(pad + mdCode.Sprint(strings.TrimRight(string(seg.Value(r.src)), "\n")) + "\n")
+		r.write(pad + strings.TrimRight(string(seg.Value(r.src)), "\n") + "\n")
 	}
 	r.write("\n")
 }
@@ -161,7 +159,7 @@ func (r *mdRenderer) inlineNode(n ast.Node) string {
 		}
 		return s
 	case *ast.CodeSpan:
-		return mdCode.Sprint(r.inline(node))
+		return r.inline(node)
 	case *ast.Emphasis:
 		if node.Level == 2 {
 			return mdBold.Sprint(r.inline(node))
