@@ -17,7 +17,7 @@ aist "api.example.com 返回 502，帮我检查 Nginx 和后端上游服务状�
 ```
 
 单轮排障自动闭环机制：
-1. 模型按需发起 `shell_execute`、`memory_search`、`memory_save` 或 `file_edit` 工具调用；
+1. 模型按需发起 `shell_execute`、`file_edit`、`ask_user`、`memory_search` 或 `memory_save` 工具调用（需要向你澄清关键条件或路径抉择时，`ask_user` 会弹出 2–5 项单选菜单并附带「其他（自行输入）」自由输入，输入框按 `Esc` 可退回选项列表）；
 2. 遇到执行命令或修改文件时，终端弹出三选一确认菜单：
    - **执行 / 是**：在终端执行该步骤并将真实输出送回模型继续分析；
    - **跳过此命令 / 否**：仅跳过当前这一步，继续处理同批次后续步骤；

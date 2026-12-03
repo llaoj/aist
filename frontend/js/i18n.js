@@ -49,11 +49,12 @@
       "feature.3.text":
         "谁在何时操作了哪台服务器、执行了什么命令、修改了哪些文件及结果，全程记录在审计日志中。",
       "feature.4.title": "管道模式",
-      "feature.4.text": "直接分析日志输出，单次可处理约 13,000 行数据并生成报告。",
+      "feature.4.text":
+        "支持管道直接传入日志与 Diff（最多读取 1.6 MB），在终端中自动衔接交互排障，重定向输出时自动切换为只读分析。",
       "feature.5.title": "多模型支持",
-      "feature.5.text": "兼容所有 OpenAI 接口，当前模型不可用时自动切换。",
+      "feature.5.text": "兼容 OpenAI 接口与原生 Gemini 协议，当前模型不可用时自动切换。",
       "feature.6.title": "安全可控",
-      "feature.6.text": "查询命令与修改命令差异化展示，修改命令二次确认。",
+      "feature.6.text": "只读命令与读写命令差异化展示，读写命令二次确认。",
       "feature.7.title": "命令黑名单",
       "feature.7.text": "提示层 + 执行拦截层双重防护，敏感命令无法执行。",
       "feature.8.title": "私有化部署",
@@ -109,8 +110,9 @@
       "usage.interactive.desc":
         "进入连续对话，AI 会结合上一轮的命令输出继续分析。",
       "usage.single.desc":
-        "一次提问即得到诊断建议，执行建议命令并完成本轮分析后退出。",
-      "usage.pipe.desc": "管道模式是只读的：只输出分析结果，不执行任何命令。",
+        "带首个问题直接开场，完成首轮排障后留在交互会话中，可随时继续追问。",
+      "usage.pipe.desc":
+        "在交互终端中读取管道输入后自动衔接交互会话，可继续追问或确认执行命令；重定向输出或无 TTY 时则只读输出分析结果后退出。",
       "usage.single.cmd": "$ aist \"服务器负载很高，帮我排查原因\"",
       "usage.pipe.cmd":
         "$ tail -n 200 /var/log/nginx/access.log | aist \"分析日志\"",
@@ -148,26 +150,24 @@
       "security.table.color": "颜色",
       "security.table.confirm": "确认次数",
       "security.table.example": "示例",
-      "security.table.query": "查询命令",
-      "security.table.query.label": "查询命令:",
-      "security.table.color.gold": "金色",
+      "security.table.query": "只读命令",
+      "security.table.query.label": "只读命令:",
+      "security.table.color.green": "绿色",
       "security.table.confirm.once": "1 次",
-      "security.table.modify": "修改命令",
-      "security.table.modify.label": "修改命令:",
+      "security.table.modify": "读写命令",
+      "security.table.modify.label": "读写命令:",
       "security.table.color.red": "红色",
       "security.table.confirm.twice": "2 次",
       "security.blacklist.title": "命令黑名单",
-      "security.blacklist.sub.prefix":
-        "黑名单会注入提示词，且命中命令在执行前直接拦截、不进入确认流程；尾部",
-      "security.blacklist.sub.middle": "匹配至少一个参数，无",
-      "security.blacklist.sub.suffix": "时按前缀词匹配。",
+      "security.blacklist.sub":
+        "在服务端 users.settings（或邀请码模板）配置黑名单，同步注入系统提示词并在客户端通过 Shell AST 语法树拦截，穿透管道、子 Shell、sudo 与 sh -c 包装。",
       "security.blacklist.code":
-        "blacklist:\n  - \"rm *\"               # 禁止带参数的 rm\n  - \"dd *\"               # 禁止 dd\n  - \"kubectl delete *\"   # 禁止 kubectl delete\n  - \"shutdown\"           # 禁止 shutdown\n  - \"reboot\"             # 禁止 reboot",
+        "{\n  \"blacklist\": [\n    \"rm -rf /\",\n    \"dd if=* of=/dev/*\",\n    \"kubectl delete *\",\n    \"shutdown*\",\n    \"reboot*\"\n  ]\n}",
       "security.audit.title": "操作审计日志",
       "security.audit.sub":
-        "谁（账号、来源 IP）在何时对哪台目标服务器执行了什么命令（查询还是变更）、修改了哪个文件，人工确认、跳过还是拒绝，以及退出码与输出，全部记录在服务端审计日志中，可在管理后台按用户、主机、命令检索，满足事后复盘与合规审计。",
+        "谁（账号、来源 IP）在何时对哪台目标服务器执行了什么命令（只读还是读写）、修改了哪个文件，人工确认、跳过还是拒绝，以及退出码与输出，全部记录在服务端审计日志中，可在管理后台按用户、主机、命令检索，满足事后复盘与合规审计。",
       "models.title": "支持的模型提供商",
-      "models.sub": "兼容所有 OpenAI 接口。",
+      "models.sub": "兼容 OpenAI 接口与原生 Gemini 协议。",
       "models.ticker": "支持的模型提供商",
       "models.qwen": "通义千问 Qwen",
       "models.gpt": "OpenAI GPT",
@@ -231,14 +231,14 @@
           t:
             "\n已载入环境记忆：web1 为 nginx 入口层，web2 为应用节点。\n先看本机 CPU、IO 与 TCP 状态，再连 web1 分析慢请求与连接复用。\n\n"
         },
-        { c: "t-cmd", t: "查询命令:" },
+        { c: "t-cmd", t: "只读命令:" },
         {
           t:
             "\n1/2. 采集本机 CPU、IO 与 TCP 状态\n[local] $ vmstat 1 3 && iostat -xz 1 2 | tail -20\n\n是否执行此命令?\n"
         },
         { confirm: true },
         { t: "\n" },
-        { c: "t-cmd", t: "查询命令:" },
+        { c: "t-cmd", t: "只读命令:" },
         {
           t:
             "\n2/2. 分析 web1 慢请求与 TIME_WAIT 连接\n[web1] $ awk '$NF>1{print $7,$NF}' /var/log/nginx/access.log | sort -k2 -nr | head -10\n\n是否执行此命令?\n"
@@ -295,13 +295,13 @@
         "Records who ran which commands or edited which files on which server, when, and with what outcome.",
       "feature.4.title": "Pipe mode",
       "feature.4.text":
-        "Analyze log output directly, processing around 13,000 lines per run and producing a report.",
+        "Pipe logs or diffs directly (up to 1.6 MB stdin), continue interactively via /dev/tty, or run read-only when stdout is redirected.",
       "feature.5.title": "Multi-model support",
       "feature.5.text":
-        "Compatible with every OpenAI-compatible API, with automatic failover when the current model is unavailable.",
+        "Compatible with OpenAI-compatible APIs and native Gemini, with automatic failover when the current model is unavailable.",
       "feature.6.title": "Safe by design",
       "feature.6.text":
-        "Query and modification commands are shown differently, and modifications require a second confirmation.",
+        "Read-only and read-write commands are displayed distinctly, and read-write commands require a second confirmation.",
       "feature.7.title": "Command denylist",
       "feature.7.text":
         "Prompt-level and execution-level protection block sensitive commands before they run.",
@@ -360,9 +360,9 @@
       "usage.interactive.desc":
         "Start a continuous conversation; AI keeps analyzing based on the previous command's output.",
       "usage.single.desc":
-        "Ask once to get a diagnosis, run the suggested commands, complete the analysis and exit.",
+        "Start with an initial question and stay in the interactive session for immediate follow-ups.",
       "usage.pipe.desc":
-        "Pipe mode is read-only: it only outputs the analysis and never executes commands.",
+        "Ingests piped input and continues interactively via /dev/tty so you can follow up or run confirmed commands; falls back to one-shot read-only output when redirected or headless.",
       "usage.single.cmd":
         "$ aist \"Server load is high, help me find the cause\"",
       "usage.pipe.cmd":
@@ -402,27 +402,24 @@
       "security.table.color": "Color",
       "security.table.confirm": "Confirmations",
       "security.table.example": "Example",
-      "security.table.query": "Query command",
-      "security.table.query.label": "Query command:",
-      "security.table.color.gold": "Gold",
+      "security.table.query": "Read-only command",
+      "security.table.query.label": "Read-only command:",
+      "security.table.color.green": "Green",
       "security.table.confirm.once": "1",
-      "security.table.modify": "Modification command",
-      "security.table.modify.label": "Modification command:",
+      "security.table.modify": "Read-write command",
+      "security.table.modify.label": "Read-write command:",
       "security.table.color.red": "Red",
       "security.table.confirm.twice": "2",
       "security.blacklist.title": "Command denylist",
-      "security.blacklist.sub.prefix":
-        "The denylist is injected into the prompt, and matching commands are blocked before execution without entering confirmation. A trailing",
-      "security.blacklist.sub.middle":
-        "matches at least one argument; without",
-      "security.blacklist.sub.suffix": ", matching is by leading token.",
+      "security.blacklist.sub":
+        "Configure glob blacklist rules in server-side users.settings (or invite-code templates). Rules are injected into the system prompt and enforced locally via shell AST parsing across pipelines, subshells, sudo, and sh -c.",
       "security.blacklist.code":
-        "blacklist:\n  - \"rm *\"               # block rm with arguments\n  - \"dd *\"               # block dd\n  - \"kubectl delete *\"   # block kubectl delete\n  - \"shutdown\"           # block shutdown\n  - \"reboot\"             # block reboot",
+        "{\n  \"blacklist\": [\n    \"rm -rf /\",\n    \"dd if=* of=/dev/*\",\n    \"kubectl delete *\",\n    \"shutdown*\",\n    \"reboot*\"\n  ]\n}",
       "security.audit.title": "Operation audit logs",
       "security.audit.sub":
-        "Who (account and source IP) ran which command (query or modify) or edited which file on which target server and when, whether it was approved, skipped or rejected, plus the exit code and output — everything is recorded in server-side audit logs, searchable by user, host and command in the admin console, for post-incident review and compliance.",
+        "Who (account and source IP) ran which command (read-only or read-write) or edited which file on which target server and when, whether it was approved, skipped or rejected, plus the exit code and output — everything is recorded in server-side audit logs, searchable by user, host and command in the admin console, for post-incident review and compliance.",
       "models.title": "Supported model providers",
-      "models.sub": "Compatible with every OpenAI-compatible API.",
+      "models.sub": "Compatible with OpenAI-compatible APIs and native Gemini.",
       "models.ticker": "Supported model providers",
       "models.qwen": "Qwen",
       "models.gpt": "OpenAI GPT",
@@ -493,14 +490,14 @@
           t:
             "\nEnvironment memory loaded: web1 is the nginx entry layer, web2 is an application node.\nFirst check local CPU, IO and TCP state, then connect to web1 to analyze slow requests and connection reuse.\n\n"
         },
-        { c: "t-cmd", t: "Query command:" },
+        { c: "t-cmd", t: "Read-only command:" },
         {
           t:
             "\n1/2. Collect local CPU, IO and TCP state\n[local] $ vmstat 1 3 && iostat -xz 1 2 | tail -20\n\nRun this command?\n"
         },
         { confirm: true },
         { t: "\n" },
-        { c: "t-cmd", t: "Query command:" },
+        { c: "t-cmd", t: "Read-only command:" },
         {
           t:
             "\n2/2. Analyze slow requests and TIME_WAIT connections on web1\n[web1] $ awk '$NF>1{print $7,$NF}' /var/log/nginx/access.log | sort -k2 -nr | head -10\n\nRun this command?\n"

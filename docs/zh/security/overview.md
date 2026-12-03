@@ -6,7 +6,7 @@ AIST 在架构上将**模型密钥托管与团队治理策略**收敛在服务�
 
 | 数据 / 凭据类型 | 持久化位置 | 是否发往 AIST 服务端 | 是否发往上游大模型 |
 |---|---|---|---|
-| 上游 Provider API Key（`api_key`） | 服务端 SQLite（`upstream_providers`） | 仅保存在服务端（后台接口回显掩码 `••••••••`） | 仅在转发至对应服务商时置于 `Authorization` 头 |
+| 上游 Provider API Key（`api_key`） | 服务端 SQLite（`upstream_providers`） | 仅保存在服务端（后台接口回显掩码 `••••••••`） | 仅在转发至对应服务商时置于 `Authorization`（原生 Gemini 为 `x-goog-api-key`）请求头 |
 | 客户端登录凭证 | 客户端 `~/.aist/token.json`（`0600`） | 作为 `Bearer <jwt>` 鉴权头发送 | **绝不发送** |
 | 客户端语言偏好 | 客户端 `~/.aist/preferences.json`（`0600`） | **绝不发送** | 仅作为系统提示词末尾的回复语言要求 |
 | 本机环境记忆（Memory） | 客户端 `~/.aist/memory/*.md`（`0600`） | 服务端不落库，仅随当前会话请求流转目录摘要与按需检索片段 | 随当前会话上下文转发给选中的候选模型 |
@@ -16,7 +16,7 @@ AIST 在架构上将**模型密钥托管与团队治理策略**收敛在服务�
 
 ## 服务端安全机制
 
-- **零密钥泄露投影**：认证 Hook（`OnRecordAuthRequest("users")`）自动剥离用户记录中的 `allowed_models`、`weekly_token_quota` 与原始 `settings`，仅向客户端返回脱敏后的 `meta.config` 快照。
+- **零密钥泄露投影**：认证 Hook（`OnRecordAuthRequest("users")`）自动剥离用户记录中的 `allowed_models`、`weekly_token_quota` 与原始 `settings`，仅向客户端返回脱敏后的 `meta.config` 快照（以及 `meta.server_version`）。
 - **可选落盘加密与强制掩码**：支持原生传入 `--encryptionEnv=<环境变量名>` 对 PocketBase `Settings`（SMTP 密码、备份密钥）及 `upstream_providers.api_key` 启用 AES-256-GCM 落盘加密；无论是否开启加密，管理接口读取 `upstream_providers` 时均将非空 `api_key` 掩码为 `••••••••`，杜绝浏览器抓包泄露明文。
 - **全表最小权限锁死**：`users`、`upstream_providers`、`upstream_models`、`daily_model_usage`、`invite_codes` 全部关闭公开集合读写规则（`nil`），仅允许超级管理员后台或受控服务端路由访问。
 - **Web 安全响应头与限流**：内嵌站点启用严格的 `Content-Security-Policy`、`X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy: same-origin`、请求体体积限制以及注册接口限流规则。

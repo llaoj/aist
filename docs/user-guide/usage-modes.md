@@ -17,7 +17,7 @@ aist "nginx is returning 502 on api.example.com — check upstream service healt
 ```
 
 Wait-free autonomous loop within each turn:
-1. AIST inspects relevant state by proposing `shell_execute`, `memory_search`, `memory_save`, or `file_edit` tool calls.
+1. AIST inspects relevant state or asks for missing context by proposing `shell_execute`, `file_edit`, `ask_user`, `memory_search`, or `memory_save` tool calls (`ask_user` prompts 2–5 choices plus a custom free-text option where `Esc` returns to the option list).
 2. For `shell_execute` and `file_edit`, you choose one of three options in the confirmation prompt:
    - **Run / Yes**: execute the command or apply the file diff and return the result to the model;
    - **Skip this command / No**: skip this single step and continue remaining steps;

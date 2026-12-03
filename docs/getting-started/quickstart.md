@@ -43,7 +43,7 @@ Or ask a single question directly from your shell:
 aist "check disk usage and find the largest directories under /var/log"
 ```
 
-Or pipe logs into AIST for read-only analysis:
+Or pipe logs directly into `aist` (stays interactive via `/dev/tty`, or runs read-only when output is redirected):
 
 ```bash
 dmesg -T | tail -n 100 | aist "any hardware or OOM warnings?"
@@ -64,5 +64,5 @@ aist lang zh    # switch to Simplified Chinese
 | Context | Key | Action |
 |---|---|---|
 | While waiting for model response | `Esc` | Cancel the current request and return to input without losing session history |
-| Input prompt or confirmation menu | `Ctrl+C` | Save session and exit (`aist sessions` resumes anytime) |
+| Input prompt, thinking, or confirmation menu | `Ctrl+C` (twice within 2s) | Save session and exit (`aist -c` or `aist sessions` resumes anytime) |
 | Command / file edit confirmation | `↑` / `↓` + `Enter` | Approve, skip single action, or reject remaining actions to add more context |

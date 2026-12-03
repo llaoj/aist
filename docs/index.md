@@ -24,7 +24,7 @@ features:
   - title: Zero-Config Thin Client
     details: One bootstrap command installs aist and connects to your server. API keys, upstream URLs, and model routing never touch developer or production machines.
   - title: Confirm Before Every Action
-    details: Commands are classified as Query or Modify, checked against AST-parsed blacklists and full-screen TUI guards, and executed in a real PTY only after your approval.
+    details: Commands are classified as Read-only or Read-write, checked against AST-parsed blacklists and full-screen TUI guards, and executed in a real PTY only after your approval.
   - title: Multi-Host SSH & Safe File Edit
     details: Troubleshoot local machines and remote SSH targets in one loop, with sudo PTY passthrough and SHA-256 CAS-verified atomic file edits backed up locally.
   - title: Resilient Model Priority & Failover

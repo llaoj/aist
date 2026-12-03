@@ -20,7 +20,7 @@
 | `POST` | `/api/collections/users/auth-with-password` | 无 | 邮箱密码登录（开启 MFA 时返回 `401 {"mfaId":"..."}`） |
 | `POST` | `/api/collections/users/request-otp` | 无 | 发送一次性邮件验证码（`200 {"otpId":"..."}`） |
 | `POST` | `/api/collections/users/auth-with-otp` | 无 | 提交验证码（及可选 `mfaId`）完成登录 |
-| `POST` | `/api/collections/users/auth-refresh` | `Bearer <auth_token>` | 滑动续期 Token 并获取最新 `meta.config` |
+| `POST` | `/api/collections/users/auth-refresh` | `Bearer <auth_token>` | 滑动续期 Token 并获取最新 `meta.config` 与 `meta.server_version` |
 | `POST` | `/api/collections/users/request-verification` | 无 | 重新发送邮箱激活链接（`204`） |
 | `POST` | `/api/collections/users/request-password-reset` | 无 | 发送密码重置链接（`204`） |
 
@@ -34,6 +34,7 @@
     "email": "alice@example.com"
   },
   "meta": {
+    "server_version": "v0.7.13",
     "config": {
       "schema_version": 1,
       "limits": {

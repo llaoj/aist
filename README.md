@@ -19,9 +19,9 @@
 ## Why AIST
 
 - **Zero-Config Thin Client** — Single ~10 MB static Go binary (`linux` amd64/arm64/arm/386/riscv64, `darwin` amd64/arm64) with zero runtime dependencies and zero upstream API keys on operator machines.
-- **Human-in-the-Loop Guardrails** — Tiered command confirmation (`Query` vs double-confirmed `Modify`), shell AST denylist & full-screen TUI guards, and SHA-256 CAS `file_edit` diffs with automatic local backups.
+- **Human-in-the-Loop Guardrails** — Tiered command confirmation (`Read-only` vs double-confirmed `Read-write`), shell AST denylist & full-screen TUI guards, and SHA-256 CAS `file_edit` diffs with automatic local backups.
 - **Multi-Host SSH & Local Memory** — Executes on remote hosts via system `ssh` (reusing `~/.ssh/config`, `ProxyJump`, `ssh-agent`, and MFA) while keeping sessions and environment memory locally under `~/.aist/`.
-- **Priority Routing & Auto-Cooldown** — Compatible with any OpenAI-compatible API (DeepSeek, OpenAI, Qwen, GLM, vLLM, Ollama); automatically cools down rate-limited or quota-exhausted models and fails over by priority.
+- **Priority Routing & Auto-Cooldown** — Compatible with any OpenAI-compatible API and native Gemini (Gemini, DeepSeek, OpenAI, Qwen, GLM, vLLM, Ollama); automatically cools down rate-limited or quota-exhausted models and fails over by priority.
 - **Team Governance & Audit Trail** — Invite-code onboarding, per-user UTC weekly token quotas, daily usage metering, and searchable `shell_execute` / `file_edit` audit records in PocketBase `_logs`.
 - **Single-Container & Air-Gapped Ready** — One ~42 MB Docker image embeds SQLite, the admin console (`/_/`), `/run.sh`, and all 7 platform client archives for offline intranet rollouts.
 
@@ -79,8 +79,9 @@ curl -fL -# http://127.0.0.1:8090/run.sh | sh
 
 ```bash
 aist                                                 # Interactive troubleshooting session
-aist "Why is nginx returning 502 on web1?"           # One-shot diagnosis (local or SSH target)
-journalctl -u nginx -n 200 | aist "Find root cause"  # Read-only pipe log analysis
+aist -c                                              # Continue the most recent session
+aist "Why is nginx returning 502 on web1?"           # Start with an initial question (stays interactive)
+journalctl -u nginx -n 200 | aist "Find root cause"  # Pipe logs into interactive session (read-only if redirected)
 aist sessions                                        # Browse and resume local sessions
 aist lang zh                                         # Switch CLI language locally (zh | en)
 ```
@@ -90,9 +91,9 @@ aist lang zh                                         # Switch CLI language local
 Full bilingual documentation is hosted at **[docs.aistrun.cc](https://docs.aistrun.cc)** (source under [`docs/`](docs/)):
 
 - [Overview & Core Architecture](https://docs.aistrun.cc/getting-started/overview) · [5-Minute Self-Hosting](https://docs.aistrun.cc/getting-started/self-hosting)
-- [Interactive, One-Shot & Pipe Modes](https://docs.aistrun.cc/user-guide/modes) · [Multi-Host SSH](https://docs.aistrun.cc/user-guide/ssh-targets) · [Confirmation & Guardrails](https://docs.aistrun.cc/user-guide/safety-and-confirmation)
+- [Interactive, One-Shot & Pipe Modes](https://docs.aistrun.cc/user-guide/usage-modes) · [Multi-Host SSH & File Edit](https://docs.aistrun.cc/user-guide/ssh-and-file-edit) · [Blacklist & TUI Guardrails](https://docs.aistrun.cc/administration/command-guard)
 - [Docker Compose Production Deployment](https://docs.aistrun.cc/deployment/docker-compose) · [Air-Gapped & Local LLM (vLLM / Ollama)](https://docs.aistrun.cc/deployment/air-gapped-and-local-llm)
-- [Providers, Priority & Cooldown](https://docs.aistrun.cc/administration/providers-and-models) · [Users, Invites & Quotas](https://docs.aistrun.cc/administration/users-invites-quotas) · [Audit Logs](https://docs.aistrun.cc/administration/audit-logs)
+- [Providers, Priority & Cooldown](https://docs.aistrun.cc/administration/providers-and-models) · [Users, Invites & Quotas](https://docs.aistrun.cc/administration/users-and-quotas) · [Audit Logs](https://docs.aistrun.cc/administration/audit-logs)
 - [Security Overview](https://docs.aistrun.cc/security/overview) · [CLI & State Directory](https://docs.aistrun.cc/reference/cli-and-state) · [HTTP API & Errors](https://docs.aistrun.cc/reference/api-and-errors)
 
 ## Community & Security

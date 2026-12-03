@@ -30,7 +30,7 @@ Start with Docker Compose (using internal TLS certificates on your reverse proxy
 Any OpenAI-compatible `/chat/completions` endpoint that supports **function/tool calling** (`tools` array) works with AIST.
 
 > [!IMPORTANT]
-> Choose models with reliable tool-calling capabilities (for example Qwen2.5/Qwen3 32B+, DeepSeek-V3/R1-Distill 32B+, or Llama 3.3 70B). Small models below ~14B often hallucinate shell JSON arguments or misclassify `query` vs `modify` commands.
+> Choose models with reliable tool-calling capabilities (for example Qwen2.5/Qwen3 32B+, DeepSeek-V3/R1-Distill 32B+, or Llama 3.3 70B). Small models below ~14B often hallucinate shell JSON arguments or misclassify `read_only` (`true` vs `false`) commands.
 
 ### vLLM Configuration
 

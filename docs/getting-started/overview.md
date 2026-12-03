@@ -51,9 +51,9 @@ flowchart LR
 ## Key Capabilities at a Glance
 
 - **Three CLI workflows**:
-  - `aist`: multi-turn interactive troubleshooting session;
-  - `aist "why is port 443 refusing connections?"`: one-shot investigation from the shell;
-  - `journalctl -u nginx -n 200 | aist "find the root cause"`: read-only pipe analysis.
+  - `aist`: multi-turn interactive troubleshooting session (or `aist -c` to continue the latest session);
+  - `aist "why is port 443 refusing connections?"`: opens an interactive session with an initial question so you can follow up immediately;
+  - `journalctl -u nginx -n 200 | aist "find the root cause"`: ingests piped input and continues interactively via `/dev/tty` (falling back to one-shot read-only output when stdout is redirected or headless).
 - **Human-in-the-loop safety**:
   - Every `shell_execute` step displays its `reason`, target host, and command classification (`Read-only command` vs `Read-write command`, with an extra warning prompt for state-changing commands).
   - Account-defined command blacklists and full-screen TUI guards (`vim`, `less`, `htop`, interactive `top`, `tmux`, etc.) are enforced via shell AST parsing before confirmation.

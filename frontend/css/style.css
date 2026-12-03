@@ -11,6 +11,7 @@
   --accent: #ffd60a;
   --accent-soft: rgba(255, 214, 10, 0.12);
   --accent-line: rgba(255, 214, 10, 0.35);
+  --ok: #3fb950;
   --danger: #f85149;
   --radius: 4px;
   --maxw: 1180px;
@@ -509,7 +510,7 @@ code {
 }
 
 .t-cmd {
-  color: var(--accent);
+  color: var(--ok);
   font-weight: 700;
 }
 
@@ -1269,9 +1270,9 @@ td code {
 }
 
 .tag-query {
-  border: 1px solid var(--accent-line);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border: 1px solid rgba(63, 185, 80, 0.35);
+  background: rgba(63, 185, 80, 0.12);
+  color: var(--ok);
 }
 
 .tag-modify {

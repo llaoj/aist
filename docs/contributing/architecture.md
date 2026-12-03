@@ -9,7 +9,7 @@ This guide summarizes the internal architecture across the client and server pac
    - All other commands run `state.EnsureRoot("")` (`0700` dirs) and `preferences.Store.LoadOrInit()` (ensuring `~/.aist/preferences.json` exists with inferred `zh` or `en`; skipped only when `aist lang <zh|en>` is explicitly overwriting it).
    - Lightweight commands (`login`, `logout`, `whoami`, `lang`) stop before `app.New` (`whoami` queries weekly usage with a short timeout when logged in and degrades cleanly offline).
 2. **Application Wiring (`internal/app/app.go`)**:
-   - Ensures `*state.Root`, loads `preferences.Data`, refreshes auth via `account.Startup(ctx)` (`POST /api/collections/users/auth-refresh`), maps `remote.AccountConfig` → `config.Settings`, normalizes/validates, and constructs `i18n`, `llm.ServerModel`, `memory.Manager`, `prompt.Builder`, `commandguard.Guard`, `fileedit.Editor`, `executor.CommandRouter`, and `session.Repository`.
+   - Ensures `*state.Root`, loads `preferences.Data`, refreshes auth via `account.Startup(ctx)` (`POST /api/collections/users/auth-refresh`, returning `meta.config` and `meta.server_version`), maps `remote.AccountConfig` → `config.Settings`, normalizes/validates, and constructs `i18n`, `llm.ServerModel`, `memory.Manager`, `prompt.Builder`, `commandguard.Guard`, `fileedit.Editor`, `executor.CommandRouter`, and `session.Repository`.
 
 ## 2. Prompt Layering (`internal/prompt` & `internal/tools`)
 
@@ -28,7 +28,7 @@ This guide summarizes the internal architecture across the client and server pac
 ## 4. Tool Result Prefix-First Format & Server Audit (`internal/interactive` → `internal/server/audit.go`)
 
 - Client `renderToolResult` places short structured metadata lines (`Status`, `Target`, `Exit Code`, `Error`, `Command` / `Path` / `Sudo`, `Detail`) **before** `[Output]`.
-- On `POST /v1/proxy/chat/completions`, `recordToolAudit` inspects only `role=tool` messages after the final `assistant` message, pairs them by `tool_call_id`, truncates UTF-8 prefixes per field (`result` 6000 B, `command`/`old`/`new` 4000 B), and enforces a `14 KB` serialized JSON ceiling (`limitAuditAttrs`) so PocketBase's `16 KB` `MaxDataSize` never drops alphabetically trailing keys like `type`, `tool`, or `userIP`.
+- On `POST /v1/proxy/chat/completions`, `recordToolAudit` inspects only `role=tool` messages after the final `assistant` message for `shell_execute` and `file_edit` (excluding `ask_user` and memory tools), pairs them by `tool_call_id`, truncates UTF-8 prefixes per field (`result` 6000 B, `command`/`old`/`new` 4000 B), and enforces a `14 KB` serialized JSON ceiling (`limitAuditAttrs`) so PocketBase's `16 KB` `MaxDataSize` never drops alphabetically trailing keys like `type`, `tool`, or `userIP`.
 
 ## 5. Server Candidate Routing (`internal/server/proxy.go` & `model_availability.go`)
 

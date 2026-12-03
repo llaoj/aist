@@ -19,9 +19,9 @@
 ## 核心亮点
 
 - **零配置极薄客户端** — 约 10 MB 单文件 Go 静态二进制（支持 `linux` amd64/arm64/arm/386/riscv64 与 `darwin` amd64/arm64），无运行时依赖，终端机器不落盘任何上游 API Key 或模型配置。
-- **人机协同安全护栏** — 查询命令与修改命令分级确认（修改命令二次确认），基于 Shell AST 拦截黑名单与全屏交互程序，`file_edit` 展示彩色 Diff、校验 SHA-256 防并发覆盖并自动本地备份。
+- **人机协同安全护栏** — 只读命令与读写命令分级确认（读写命令二次确认），基于 Shell AST 拦截黑名单与全屏交互程序，`file_edit` 展示彩色 Diff、校验 SHA-256 防并发覆盖并自动本地备份。
 - **多主机 SSH 与环境记忆** — 直接调用系统 `ssh`（无缝复用 `~/.ssh/config`、`ProxyJump`、`ssh-agent` 与 MFA），会话历史与集群环境记忆仅保存在本机 `~/.aist/`。
-- **优先级路由与自动冷却** — 兼容任意 OpenAI 接口（DeepSeek、通义千问、智谱 GLM、OpenAI、vLLM、Ollama），遇到限流或额度耗尽自动进入冷却并按优先级回退至下一可用模型。
+- **优先级路由与自动冷却** — 兼容任意 OpenAI 接口与原生 Gemini 协议（Gemini、DeepSeek、通义千问、智谱 GLM、OpenAI、vLLM、Ollama），遇到限流或额度耗尽自动进入冷却并按优先级回退至下一可用模型。
 - **团队管控与操作审计** — 支持邀请码自助注册、按 UTC 自然周限制用户 Token 额度、按日计量用量，并在 PocketBase `_logs` 中完整记录 `shell_execute` / `file_edit` 审计轨迹。
 - **单容器零依赖与纯内网就绪** — 约 42 MB 服务端镜像同时内置 SQLite、管理后台（`/_/`）、`/run.sh` 启动脚本与全部 7 个平台的客户端安装包，断网内网也可一键分发。
 
@@ -79,8 +79,9 @@ curl -fL -# http://127.0.0.1:8090/run.sh | sh
 
 ```bash
 aist                                                 # 进入多轮交互式排障
-aist "web1 上 nginx 为什么报 502？"                  # 单次诊断（支持本机或 SSH 目标）
-journalctl -u nginx -n 200 | aist "定位报错根因"     # 只读管道日志分析
+aist -c                                              # 直接恢复最近一次会话
+aist "web1 上 nginx 为什么报 502？"                  # 带首个问题开场并继续交互排障
+journalctl -u nginx -n 200 | aist "定位报错根因"     # 管道传入日志并衔接交互会话（重定向输出时自动只读）
 aist sessions                                        # 查看并恢复本机历史会话
 aist lang zh                                         # 切换客户端本地显示语言 (zh | en)
 ```
@@ -90,9 +91,9 @@ aist lang zh                                         # 切换客户端本地显�
 完整中英双语文档站：**[docs.aistrun.cc/zh](https://docs.aistrun.cc/zh/)**（源码位于 [`docs/zh/`](docs/zh/)）：
 
 - [产品定位与核心架构](https://docs.aistrun.cc/zh/getting-started/overview) · [5 分钟私有化部署](https://docs.aistrun.cc/zh/getting-started/self-hosting)
-- [交互、单次与管道模式](https://docs.aistrun.cc/zh/user-guide/modes) · [多主机 SSH 排障](https://docs.aistrun.cc/zh/user-guide/ssh-targets) · [命令确认与安全护栏](https://docs.aistrun.cc/zh/user-guide/safety-and-confirmation)
+- [交互、单次与管道模式](https://docs.aistrun.cc/zh/user-guide/usage-modes) · [多主机 SSH 与文件编辑](https://docs.aistrun.cc/zh/user-guide/ssh-and-file-edit) · [命令黑名单与全屏拦截](https://docs.aistrun.cc/zh/administration/command-guard)
 - [Docker Compose 生产部署](https://docs.aistrun.cc/zh/deployment/docker-compose) · [纯内网离线部署与本地模型接入](https://docs.aistrun.cc/zh/deployment/air-gapped-and-local-llm)
-- [模型路由与自动冷却](https://docs.aistrun.cc/zh/administration/providers-and-models) · [用户、邀请码与周限额](https://docs.aistrun.cc/zh/administration/users-invites-quotas) · [工具调用与请求审计](https://docs.aistrun.cc/zh/administration/audit-logs)
+- [模型路由与自动冷却](https://docs.aistrun.cc/zh/administration/providers-and-models) · [用户、邀请码与周限额](https://docs.aistrun.cc/zh/administration/users-and-quotas) · [工具调用与请求审计](https://docs.aistrun.cc/zh/administration/audit-logs)
 - [安全架构总览](https://docs.aistrun.cc/zh/security/overview) · [CLI 命令与状态目录](https://docs.aistrun.cc/zh/reference/cli-and-state) · [HTTP 接口与错误码](https://docs.aistrun.cc/zh/reference/api-and-errors)
 
 ## 社区与安全

@@ -10,8 +10,9 @@ Clients always send `"model": "auto"` to `POST /v1/proxy/chat/completions`. All 
 
 | Field | Type | Description |
 |---|---|---|
-| `name` | text (unique) | Provider identifier (e.g. `deepseek`, `siliconflow`, `vllm`) |
-| `base_url` | text | OpenAI-compatible root URL (without `/chat/completions`, e.g. `https://api.deepseek.com/v1`) |
+| `name` | text (unique) | Provider identifier (e.g. `deepseek`, `google`, `vllm`) |
+| `base_url` | text | Root API URL (e.g. `https://api.deepseek.com/v1` for OpenAI-compatible, or `https://generativelanguage.googleapis.com/v1beta` for native Gemini) |
+| `protocol` | select | Upstream protocol adapter: `openai` (empty defaults to `openai`) or `gemini` (native Gemini `generateContent`) |
 | `api_key` | text | Upstream API key; always masked as `••••••••` in API responses and optionally encrypted at rest with `--encryptionEnv` |
 | `enabled` | bool | Disabling a provider immediately skips all models belonging to it |
 
@@ -25,6 +26,7 @@ Clients always send `"model": "auto"` to `POST /v1/proxy/chat/completions`. All 
 | `priority` | int | **Ascending priority**: smaller values are tried first (`10` before `20` before `100`; ties break alphabetically by `provider`, then `name`) |
 | `context_window` | int | Model context limit; user's effective `limits.context_window` is the minimum positive value across enabled candidates (default `128000`) |
 | `max_output_tokens` | int | Outgoing `max_tokens` is clamped per candidate to this ceiling (default `8192`) |
+| `extra_body` | json | Optional JSON object merged into upstream requests (e.g. `{"thinking":{"type":"disabled"}}`, `{"reasoning_effort":"medium"}`, `{"temperature":0.2}`) |
 | `enabled` | bool | Master switch for this model |
 | `unavailable_until` | date (UTC) | Cooldown expiration timestamp; empty when healthy or permanently blocked by `auth` |
 | `unavailable_reason` | select | `quota` / `rate_limit` / `auth` / `transient` |

@@ -10,8 +10,9 @@
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `name` | text（唯一） | 服务商标识（如 `deepseek`、`siliconflow`、`vllm`） |
-| `base_url` | text | OpenAI 兼容接口根地址（不带 `/chat/completions`，如 `https://api.deepseek.com/v1`） |
+| `name` | text（唯一） | 服务商标识（如 `deepseek`、`google`、`vllm`） |
+| `base_url` | text | 上游接口根地址（OpenAI 兼容填如 `https://api.deepseek.com/v1`，原生 Gemini 填如 `https://generativelanguage.googleapis.com/v1beta`） |
+| `protocol` | select | 上游协议适配：`openai`（留空默认 `openai`）或 `gemini`（原生 Gemini `generateContent` 接口） |
 | `api_key` | text | 上游 API Key；后台接口回显固定掩码为 `••••••••`，启用 `--encryptionEnv` 时自动 AES-256-GCM 加密落盘 |
 | `enabled` | bool | 关闭后其下关联的所有模型立即跳过 |
 
@@ -25,6 +26,7 @@
 | `priority` | int | **升序优先级**：数值越小越先尝试（`10` 优先于 `20` 优先于 `100`；同优先级按 `provider` 与 `name` 字典序兜底） |
 | `context_window` | int | 上下文窗口长度；下发给用户的有效上下文上限取候选模型中的最小正值（默认 `128000`） |
 | `max_output_tokens` | int | 最大输出 Token；转发时自动将请求 `max_tokens` 限制在该模型上限内（默认 `8192`） |
+| `extra_body` | json | 可选 JSON 对象，合并进上游请求体（如 `{"thinking":{"type":"disabled"}}`、`{"reasoning_effort":"medium"}`、`{"temperature":0.2}`） |
 | `enabled` | bool | 模型启用开关 |
 | `unavailable_until` | date（UTC） | 自动冷却截止时间；正常或因鉴权错误永久阻塞时为空 |
 | `unavailable_reason` | select | 不可用原因枚举：`quota` / `rate_limit` / `auth` / `transient` |

@@ -9,11 +9,11 @@
    - 其余命令先调用 `state.EnsureRoot("")`（确保目录 `0700`）与 `preferences.Store.LoadOrInit()`（确保 `preferences.json` 存在；`aist lang <zh|en>` 带参写入时跳过前置读取以支持损坏文件自愈）；
    - 轻量子命令（`login`、`logout`、`whoami`、`lang`）跳过 `app.New` 全量装配（其中 `whoami` 仅在已登录时以短超时查询用量，离线时优雅降级）。
 2. **应用装配（`internal/app/app.go`）**：
-   - 读取本地 `preferences.json` 语言偏好，执行 `account.Startup(ctx)`（调用 `auth-refresh` 续期并获取最新 `meta.config`），转换为不可变的 `config.Settings` 快照，一次性装配 `i18n`、`llm.ServerModel`、`memory.Manager`、`prompt.Builder`、`commandguard.Guard`、`fileedit.Editor`、`executor.CommandRouter` 与 `session.Repository`。
+   - 读取本地 `preferences.json` 语言偏好，执行 `account.Startup(ctx)`（调用 `auth-refresh` 续期并获取最新 `meta.config` 与 `meta.server_version`），转换为不可变的 `config.Settings` 快照，一次性装配 `i18n`、`llm.ServerModel`、`memory.Manager`、`prompt.Builder`、`commandguard.Guard`、`fileedit.Editor`、`executor.CommandRouter` 与 `session.Repository`。
 
 ## 2. 提示词分层与动态注入（`internal/prompt` & `internal/tools`）
 
-- **统一英文指令底座 + 运行时动态语言注入**：全局仅维护一套统一的 `System` 提示词模板（自适应请求是否挂载工具），连同 `Compaction`、`FollowUpLimit`、4 个工具的 JSON Schema 及回写状态头均使用英文编写以保证跨模型指令遵循稳定性；`prompt.Builder` 在每次发起请求时根据当前 `preferences.json` 动态拼接显式回复语言指令、Memory 与黑名单，**系统提示词与语言指令绝不写入本地会话持久化文件**（压缩提示词保持纯英文）。
+- **统一英文指令底座 + 运行时动态语言注入**：全局仅维护一套统一的 `System` 提示词模板（自适应请求是否挂载工具），连同 `Compaction`、`FollowUpLimit`、5 个工具（`shell_execute`、`file_edit`、`ask_user`、`memory_search`、`memory_save`）的 JSON Schema 及回写状态头均使用英文编写以保证跨模型指令遵循稳定性；`prompt.Builder` 在每次发起请求时根据当前 `preferences.json` 动态拼接显式回复语言指令、Memory 与黑名单，**系统提示词与语言指令绝不写入本地会话持久化文件**（压缩提示词保持纯英文）。
 - **双占位符按需注入**：
   - `{{MEMORY}}`：注入 `32 KiB` 预算内的 `<memory_catalog>` 目录（仅含名称、类型、摘要、更新时间，正文按需走 `memory_search`）；
   - `{{BLACKLIST}}`：非空时注入 `4 KiB` 预算内的 `<command_blacklist>` 与反绕过规则，为空时零额外 Token 开销。
@@ -28,7 +28,7 @@
 ## 4. 工具结果头置格式与服务端防丢键截断（`internal/interactive` → `internal/server/audit.go`）
 
 - 客户端 `renderToolResult` 固定将短小的关键元数据行（`Status`、`Target`、`Exit Code`、`Error`、`Command` / `Path` / `Sudo`、`Detail`）排在最前，`[Output]` 大段输出排在最后。
-- 服务端 `recordToolAudit` 仅提取最后一条 `assistant` 消息之后的新增 `role=tool` 结果，按 UTF-8 字符边界做字段前缀截断（`result` 6000 B、`command`/`old`/`new` 4000 B），并通过 `limitAuditAttrs` 将 JSON 转义膨胀后的总大小严格压在 `14 KB` 以内，避免触发 PocketBase 默认 `16 KB` 上限按字母序丢弃 `type`、`tool`、`userIP` 等尾部关键字段。
+- 服务端 `recordToolAudit` 仅提取最后一条 `assistant` 消息之后的新增 `shell_execute` / `file_edit` 工具结果（不记录 `ask_user` 与记忆工具），按 UTF-8 字符边界做字段前缀截断（`result` 6000 B、`command`/`old`/`new` 4000 B），并通过 `limitAuditAttrs` 将 JSON 转义膨胀后的总大小严格压在 `14 KB` 以内，避免触发 PocketBase 默认 `16 KB` 上限按字母序丢弃 `type`、`tool`、`userIP` 等尾部关键字段。
 
 ## 5. 服务端代理调度流水线（`internal/server/proxy.go` & `model_availability.go`）
 

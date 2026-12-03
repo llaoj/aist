@@ -20,7 +20,7 @@
 | `POST` | `/api/collections/users/auth-with-password` | None | Password sign-in (returns `authResponse`, or `401 {"mfaId":"..."}` when MFA is required) |
 | `POST` | `/api/collections/users/request-otp` | None | Send email OTP (`200 {"otpId":"..."}`) |
 | `POST` | `/api/collections/users/auth-with-otp` | None | Exchange `otpId` + code (and optional `mfaId`) for `authResponse` |
-| `POST` | `/api/collections/users/auth-refresh` | `Bearer <auth_token>` | Sliding token renewal + fresh `meta.config` |
+| `POST` | `/api/collections/users/auth-refresh` | `Bearer <auth_token>` | Sliding token renewal + fresh `meta.config` and `meta.server_version` |
 | `POST` | `/api/collections/users/request-verification` | None | Resend email verification link (`204`) |
 | `POST` | `/api/collections/users/request-password-reset` | None | Send password reset email (`204`) |
 
@@ -34,6 +34,7 @@
     "email": "alice@example.com"
   },
   "meta": {
+    "server_version": "v0.7.13",
     "config": {
       "schema_version": 1,
       "limits": {
