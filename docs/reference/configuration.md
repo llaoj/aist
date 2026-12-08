@@ -10,6 +10,7 @@ AIST intentionally keeps its configuration surface minimal — zero client confi
 | `AIST_RELEASE_BASE_URL` | No | `${AIST_SERVER}/releases/client` | (`run.sh` only) Overrides client archive mirror URL for custom testing |
 | `AIST_YES` | No | Unset | (`uninstall.sh` only) Set `AIST_YES=1` to confirm uninstallation in non-interactive shells |
 | `LC_ALL` / `LC_MESSAGES` / `LANG` | No | OS locale | Inspected **once** when `~/.aist/preferences.json` does not exist yet to infer initial `zh` or `en` language |
+| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | No | Inherited from the shell | Client egress proxy and direct-connection exceptions; both cases are honored — see [Network Proxy & Intranet Bypass](/user-guide/network-proxy) |
 
 ## Server & Docker Compose Environment Variables
 

@@ -40,6 +40,7 @@ function englishSidebar(): DefaultTheme.SidebarItem[] {
         { text: 'Login & Account Registration', link: '/user-guide/authentication' },
         { text: 'Interactive, One-Shot & Pipe', link: '/user-guide/usage-modes' },
         { text: 'Multi-Host SSH & File Edit', link: '/user-guide/ssh-and-file-edit' },
+        { text: 'Network Proxy & Intranet Bypass', link: '/user-guide/network-proxy' },
         { text: 'Sessions & Environment Memory', link: '/user-guide/sessions-and-memory' }
       ]
     },
@@ -103,6 +104,7 @@ function chineseSidebar(): DefaultTheme.SidebarItem[] {
         { text: '登录认证与邀请码注册', link: '/zh/user-guide/authentication' },
         { text: '交互对话、单次提问与管道分析', link: '/zh/user-guide/usage-modes' },
         { text: '多主机 SSH 与安全文件编辑', link: '/zh/user-guide/ssh-and-file-edit' },
+        { text: '网络代理与内网直连（HTTP / SOCKS5）', link: '/zh/user-guide/network-proxy' },
         { text: '会话恢复与本机环境记忆', link: '/zh/user-guide/sessions-and-memory' }
       ]
     },

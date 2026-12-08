@@ -10,6 +10,7 @@ AIST 坚持极简配置面设计：客户端无业务配置文件，服务端无
 | `AIST_RELEASE_BASE_URL` | 否 | `${AIST_SERVER}/releases/client` | 仅 `run.sh` 使用，用于本地或自定义镜像源测试 |
 | `AIST_YES` | 否 | 空 | 仅 `uninstall.sh` 使用，设为 `1` 时在非交互环境免确认卸载 |
 | `LC_ALL` / `LC_MESSAGES` / `LANG` | 否 | 系统默认 | 仅在 `~/.aist/preferences.json` 尚未生成时读取一次，用于首次自动推断默认语言（`zh` / `en`） |
+| `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | 否 | 继承 shell 环境 | 客户端出网代理与直连例外名单，大小写版本均可用；详见[网络代理与内网直连](/zh/user-guide/network-proxy) |
 
 ## 服务端与 Compose 环境变量
 
