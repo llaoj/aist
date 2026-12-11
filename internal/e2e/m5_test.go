@@ -144,7 +144,7 @@ esac
 	return path
 }
 
-func shellCall(id string, step int, target, command, commandType string) llm.ToolCall {
+func shellCall(id, target, command, commandType string) llm.ToolCall {
 	readOnly := "false"
 	if commandType == "query" {
 		readOnly = "true"
@@ -154,24 +154,11 @@ func shellCall(id string, step int, target, command, commandType string) llm.Too
 		Type: "function",
 		Function: llm.FunctionCall{
 			Name: tools.ToolShellExecute,
-			Arguments: `{"step_index":` + itoa(step) + `,"reason":"check",` +
+			Arguments: `{"reason":"check",` +
 				`"command":"` + command + `","read_only":` + readOnly + `,"target":"` + target + `"}`,
 		},
 	}
 }
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	digits := ""
-	for n > 0 {
-		digits = string(rune('0'+n%10)) + digits
-		n /= 10
-	}
-	return digits
-}
-
 func latestToolResult(t *testing.T, model *scriptedModel, callID string) string {
 	t.Helper()
 	if len(model.requests) == 0 {
@@ -191,7 +178,7 @@ func TestM5TargetRouting(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "calls")
 	ssh := newFakeSSH(t, marker)
 	h := newHarness(t, ssh, []*llm.CompletionResponse{
-		{ToolCalls: []llm.ToolCall{shellCall("t1", 1, "web1", "df -h", "query")}},
+		{ToolCalls: []llm.ToolCall{shellCall("t1", "web1", "df -h", "query")}},
 		{Content: "done"},
 	}, nil)
 	h.run(t)
@@ -214,7 +201,7 @@ func TestM5TargetRouting(t *testing.T) {
 func TestM5UnreachableTargetFailsAtExecution(t *testing.T) {
 	ssh := newFakeSSH(t, filepath.Join(t.TempDir(), "calls"))
 	h := newHarness(t, ssh, []*llm.CompletionResponse{
-		{ToolCalls: []llm.ToolCall{shellCall("t2", 1, "down", "true", "query")}},
+		{ToolCalls: []llm.ToolCall{shellCall("t2", "down", "true", "query")}},
 		{Content: "done"},
 	}, nil)
 	h.run(t)
@@ -231,7 +218,7 @@ func TestM5InvalidTargetIsNotExecuted(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "calls")
 	ssh := newFakeSSH(t, marker)
 	h := newHarness(t, ssh, []*llm.CompletionResponse{
-		{ToolCalls: []llm.ToolCall{shellCall("t3", 1, "-oProxyCommand=evil", "df -h", "query")}},
+		{ToolCalls: []llm.ToolCall{shellCall("t3", "-oProxyCommand=evil", "df -h", "query")}},
 		{Content: "done"},
 	}, nil)
 	h.run(t)
@@ -252,9 +239,9 @@ func TestM5QueryAndModifyConfirmations(t *testing.T) {
 	ssh := newFakeSSH(t, filepath.Join(t.TempDir(), "calls"))
 	h := newHarness(t, ssh, []*llm.CompletionResponse{
 		{ToolCalls: []llm.ToolCall{
-			shellCall("q1", 1, "web1", "df -h", "query"),
-			shellCall("q2", 2, "web2", "free -m", "query"),
-			shellCall("m1", 3, "web1", "systemctl restart nginx", "modify"),
+			shellCall("q1", "web1", "df -h", "query"),
+			shellCall("q2", "web2", "free -m", "query"),
+			shellCall("m1", "web1", "systemctl restart nginx", "modify"),
 		}},
 		{Content: "done"},
 	}, nil)

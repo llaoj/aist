@@ -159,8 +159,8 @@ func TestGeminiLiveCrossModelHistoryWithInterruptedContinuation(t *testing.T) {
 			{"role": "system", "content": "You are an ops assistant."},
 			{"role": "user", "content": "看看 ceph 状态"},
 			{"role": "assistant", "content": nil, "tool_calls": []map[string]any{
-				{"id": "call_a1", "type": "function", "function": map[string]any{"name": "shell_execute", "arguments": `{"step_index":1,"reason":"status","command":"ceph -s","read_only":true}`}},
-				{"id": "call_a2", "type": "function", "function": map[string]any{"name": "shell_execute", "arguments": `{"step_index":2,"reason":"disk","command":"ceph df","read_only":true}`}},
+				{"id": "call_a1", "type": "function", "function": map[string]any{"name": "shell_execute", "arguments": `{"reason":"status","command":"ceph -s","read_only":true}`}},
+				{"id": "call_a2", "type": "function", "function": map[string]any{"name": "shell_execute", "arguments": `{"reason":"disk","command":"ceph df","read_only":true}`}},
 			}},
 			toolResult("call_a1", "health: HEALTH_WARN 1 osds down"),
 			toolResult("call_a2", "RAW USED 62%"),

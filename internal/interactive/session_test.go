@@ -223,15 +223,15 @@ func TestUserConfirmedStepsResetAutoToolCalls(t *testing.T) {
 				Function: llm.FunctionCall{Name: tools.ToolMemorySearch, Arguments: `{"query":"nginx"}`},
 			}}},
 			// User-confirmed shell step resets count -> 0
-			{ToolCalls: []llm.ToolCall{shellCall("sh-1", 1, "local", "ss -s", "query")}},
+			{ToolCalls: []llm.ToolCall{shellCall("sh-1", "local", "ss -s", "query")}},
 			// Auto TUI guard block (count = 1)
-			{ToolCalls: []llm.ToolCall{shellCall("sh-2", 1, "local", "top", "query")}},
+			{ToolCalls: []llm.ToolCall{shellCall("sh-2", "local", "top", "query")}},
 			// User-confirmed shell step resets count -> 0
-			{ToolCalls: []llm.ToolCall{shellCall("sh-3", 1, "local", "top -b -n 1", "query")}},
+			{ToolCalls: []llm.ToolCall{shellCall("sh-3", "local", "top -b -n 1", "query")}},
 			// User-skipped shell step also counts as human interaction -> 0
-			{ToolCalls: []llm.ToolCall{shellCall("sh-4", 1, "local", "awk '{print $1}' access.log", "query")}},
+			{ToolCalls: []llm.ToolCall{shellCall("sh-4", "local", "awk '{print $1}' access.log", "query")}},
 			// Another user-confirmed shell step -> 0 (total steps = 6, well above MaxAutoToolCalls = 2)
-			{ToolCalls: []llm.ToolCall{shellCall("sh-5", 1, "local", "nginx -t", "query")}},
+			{ToolCalls: []llm.ToolCall{shellCall("sh-5", "local", "nginx -t", "query")}},
 			{Content: "Attack mitigated cleanly."},
 		},
 	}

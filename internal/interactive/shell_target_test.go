@@ -47,7 +47,7 @@ func (f *fakeConfirmer) ConfirmCommand(_ context.Context, readOnly bool) (Decisi
 	return decision, nil
 }
 
-func shellCall(id string, step int, target, command, commandType string) llm.ToolCall {
+func shellCall(id, target, command, commandType string) llm.ToolCall {
 	readOnly := "false"
 	if commandType == "query" {
 		readOnly = "true"
@@ -57,24 +57,11 @@ func shellCall(id string, step int, target, command, commandType string) llm.Too
 		Type: "function",
 		Function: llm.FunctionCall{
 			Name: tools.ToolShellExecute,
-			Arguments: `{"step_index":` + itoa(step) + `,"reason":"check",` +
+			Arguments: `{"reason":"check",` +
 				`"command":"` + command + `","read_only":` + readOnly + `,"target":"` + target + `"}`,
 		},
 	}
 }
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	digits := ""
-	for n > 0 {
-		digits = string(rune('0'+n%10)) + digits
-		n /= 10
-	}
-	return digits
-}
-
 func newShellSession(confirmer CommandConfirmer, executor ShellCommandExecutor, calls ...llm.ToolCall) *Session {
 	return NewSession(SessionOptions{
 		LLM: &scriptedModel{responses: []*llm.CompletionResponse{
@@ -102,7 +89,7 @@ func lastToolStatus(t *testing.T, s *Session, callID string) sessionpkg.ToolOutc
 func TestShellTargetIsExecutedAndTagged(t *testing.T) {
 	confirmer := &fakeConfirmer{}
 	executor := &fakeShellExecutor{result: ShellCommandResult{Output: "disk ok"}}
-	session := newShellSession(confirmer, executor, shellCall("call-1", 1, "web1", "df -h", "query"))
+	session := newShellSession(confirmer, executor, shellCall("call-1", "web1", "df -h", "query"))
 
 	if err := session.handleUserTurn("check web1 disk"); err != nil {
 		t.Fatalf("handleUserTurn: %v", err)
@@ -127,7 +114,7 @@ func TestShellTargetIsExecutedAndTagged(t *testing.T) {
 func TestShellInvalidTargetIsRejectedBeforeExecution(t *testing.T) {
 	confirmer := &fakeConfirmer{}
 	executor := &fakeShellExecutor{}
-	session := newShellSession(confirmer, executor, shellCall("call-2", 1, "-oProxyCommand=evil", "df -h", "query"))
+	session := newShellSession(confirmer, executor, shellCall("call-2", "-oProxyCommand=evil", "df -h", "query"))
 
 	if err := session.handleUserTurn("check disk"); err != nil {
 		t.Fatalf("handleUserTurn: %v", err)
@@ -148,9 +135,9 @@ func TestQueryCommandsRequireConfirmation(t *testing.T) {
 	confirmer := &fakeConfirmer{}
 	executor := &fakeShellExecutor{}
 	session := newShellSession(confirmer, executor,
-		shellCall("q1", 1, "web1", "df -h", "query"),
-		shellCall("q2", 2, "web2", "free -m", "query"),
-		shellCall("m1", 3, "web1", "systemctl restart nginx", "modify"),
+		shellCall("q1", "web1", "df -h", "query"),
+		shellCall("q2", "web2", "free -m", "query"),
+		shellCall("m1", "web1", "systemctl restart nginx", "modify"),
 	)
 
 	if err := session.handleUserTurn("check both hosts and restart nginx"); err != nil {
@@ -175,8 +162,8 @@ func TestQueryCommandSkipContinuesToNextQuery(t *testing.T) {
 	confirmer := &fakeConfirmer{decisions: []Decision{DecisionSkip, DecisionApprove}}
 	executor := &fakeShellExecutor{}
 	session := newShellSession(confirmer, executor,
-		shellCall("q1", 1, "web1", "df -h", "query"),
-		shellCall("q2", 2, "web2", "free -m", "query"),
+		shellCall("q1", "web1", "df -h", "query"),
+		shellCall("q2", "web2", "free -m", "query"),
 	)
 
 	if err := session.handleUserTurn("check both hosts"); err != nil {
@@ -196,7 +183,7 @@ func TestShellNonZeroExitCodeSucceedsAndRecordsExitCode(t *testing.T) {
 	executor := &fakeShellExecutor{result: ShellCommandResult{ExitCode: 1, Output: "---"}}
 	session := NewSession(SessionOptions{
 		LLM: &scriptedModel{responses: []*llm.CompletionResponse{
-			{ToolCalls: []llm.ToolCall{shellCall("call-grep", 1, "web1", "grep missing /etc/hosts", "query")}},
+			{ToolCalls: []llm.ToolCall{shellCall("call-grep", "web1", "grep missing /etc/hosts", "query")}},
 			{Content: "done"},
 		}},
 		Mode:                 ModeInteractive,
@@ -224,7 +211,7 @@ func TestShellNonZeroExitCodeSucceedsAndRecordsExitCode(t *testing.T) {
 func TestShellFailureReportsToolStatus(t *testing.T) {
 	confirmer := &fakeConfirmer{}
 	executor := &fakeShellExecutor{result: ShellCommandResult{ExitCode: 255}, err: errors.New("ssh target unreachable: web1")}
-	session := newShellSession(confirmer, executor, shellCall("call-3", 1, "web1", "false", "query"))
+	session := newShellSession(confirmer, executor, shellCall("call-3", "web1", "false", "query"))
 
 	if err := session.handleUserTurn("run false"); err != nil {
 		t.Fatalf("handleUserTurn: %v", err)
@@ -263,7 +250,7 @@ func TestStreamedPTYOutputIsNotRenderedTwice(t *testing.T) {
 	}}
 	session := NewSession(SessionOptions{
 		LLM: &scriptedModel{responses: []*llm.CompletionResponse{
-			{ToolCalls: []llm.ToolCall{shellCall("call-pty", 1, "local", "sudo rm /usr/local/bin/atomcode", "modify")}},
+			{ToolCalls: []llm.ToolCall{shellCall("call-pty", "local", "sudo rm /usr/local/bin/atomcode", "modify")}},
 			{Content: "done"},
 		}},
 		Mode:                 ModeInteractive,
@@ -289,8 +276,8 @@ func TestFullScreenTUICommandsAreBlockedBeforeConfirmation(t *testing.T) {
 	confirmer := &fakeConfirmer{}
 	executor := &fakeShellExecutor{}
 	session := newShellSession(confirmer, executor,
-		shellCall("tui-edit", 1, "web1", "sudo vim /etc/nginx/nginx.conf", "modify"),
-		shellCall("tui-pager", 2, "local", "journalctl -u nginx | less", "query"),
+		shellCall("tui-edit", "web1", "sudo vim /etc/nginx/nginx.conf", "modify"),
+		shellCall("tui-pager", "local", "journalctl -u nginx | less", "query"),
 	)
 
 	if err := session.handleUserTurn("edit config and inspect logs"); err != nil {
@@ -341,9 +328,9 @@ func TestRejectRemainingPersistsAllBatchResultsAndKeepsSubsequentTurnsValid(t *t
 		t: t,
 		responses: []*llm.CompletionResponse{
 			{ToolCalls: []llm.ToolCall{
-				shellCall("call-1", 1, "local", "netstat -anv", "query"),
-				shellCall("call-2", 2, "local", "sudo lsof -nP", "query"),
-				shellCall("call-3", 3, "local", "ps aux", "query"),
+				shellCall("call-1", "local", "netstat -anv", "query"),
+				shellCall("call-2", "local", "sudo lsof -nP", "query"),
+				shellCall("call-3", "local", "ps aux", "query"),
 			}},
 			{Content: "根据已经拿到的监听列表，请确认应用名称。"},
 			{Content: "已定位到 Now加速。"},
@@ -431,7 +418,7 @@ func TestPrepareShellCommandRejectsMissingReadOnlyAndEmptyCommand(t *testing.T) 
 					Type: "function",
 					Function: llm.FunctionCall{
 						Name:      tools.ToolShellExecute,
-						Arguments: `{"step_index":1,"reason":"bad slip","target":"10.206.99.44","command":"query"}`,
+						Arguments: `{"reason":"bad slip","target":"10.206.99.44","command":"query"}`,
 					},
 				},
 				{
@@ -439,7 +426,7 @@ func TestPrepareShellCommandRejectsMissingReadOnlyAndEmptyCommand(t *testing.T) 
 					Type: "function",
 					Function: llm.FunctionCall{
 						Name:      tools.ToolShellExecute,
-						Arguments: `{"step_index":2,"reason":"empty","command":"   ","read_only":true}`,
+						Arguments: `{"reason":"empty","command":"   ","read_only":true}`,
 					},
 				},
 			}},
@@ -470,5 +457,36 @@ func TestPrepareShellCommandRejectsMissingReadOnlyAndEmptyCommand(t *testing.T) 
 	}
 	if status := lastToolStatus(t, sess, "call-empty-cmd"); status != sessionpkg.ToolOutcomeFailed {
 		t.Fatalf("call-empty-cmd status = %q, want failed", status)
+	}
+}
+
+func TestShellStepLabelCountsAcrossBatches(t *testing.T) {
+	recorder := &historyRecorder{}
+	sess := NewSession(SessionOptions{
+		LLM: &scriptedModel{responses: []*llm.CompletionResponse{
+			{ToolCalls: []llm.ToolCall{
+				shellCall("step-1", "web1", "df -h", "query"),
+				shellCall("step-2", "web1", "free -m", "query"),
+			}},
+			{ToolCalls: []llm.ToolCall{shellCall("step-3", "web1", "uptime", "query")}},
+			{Content: "done"},
+		}},
+		Mode:                 ModeInteractive,
+		PromptSet:            staticPrompts{},
+		Renderer:             recorder,
+		CommandConfirmer:     &fakeConfirmer{},
+		ShellCommandExecutor: &fakeShellExecutor{result: ShellCommandResult{Output: "ok"}},
+	})
+	if err := sess.handleUserTurn("check"); err != nil {
+		t.Fatalf("handleUserTurn: %v", err)
+	}
+	want := []string{"1/2", "2/2", "3/3"}
+	if len(recorder.shells) != len(want) {
+		t.Fatalf("shells = %+v, want %d", recorder.shells, len(want))
+	}
+	for i, label := range want {
+		if recorder.shells[i].stepLabel != label {
+			t.Fatalf("shell[%d] stepLabel = %q, want %q", i, recorder.shells[i].stepLabel, label)
+		}
 	}
 }

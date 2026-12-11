@@ -93,7 +93,7 @@ func newReplayManager(t *testing.T) *session.Manager {
 		Type: "function",
 		Function: session.FunctionCall{
 			Name:      tools.ToolShellExecute,
-			Arguments: `{"step_index":1,"reason":"check disk usage","command":"df -h","read_only":true,"target":"web1"}`,
+			Arguments: `{"reason":"check disk usage","command":"df -h","read_only":true,"target":"web1"}`,
 		},
 	}
 	editCall := session.ToolCall{
@@ -250,7 +250,7 @@ func TestReplayHistoryFollowsCurrentLanguageAndGuardNotices(t *testing.T) {
 		Type: "function",
 		Function: session.FunctionCall{
 			Name:      tools.ToolShellExecute,
-			Arguments: `{"step_index":1,"reason":"remove files","command":"rm -rf /tmp/test","read_only":false}`,
+			Arguments: `{"reason":"remove files","command":"rm -rf /tmp/test","read_only":false}`,
 		},
 	}
 	_, _ = manager.AppendAssistant(ctx, "", []session.ToolCall{blockedCall}, nil, "p/m")

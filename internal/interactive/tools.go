@@ -12,7 +12,8 @@ import (
 // whether the user rejected remaining confirmation-gated calls. Only an
 // interrupted or broken confirmation prompt returns a non-nil error.
 func (s *Session) runToolCalls(ctx context.Context, calls []llm.ToolCall) (rejectRemaining bool, err error) {
-	maxStep := maxStepIndex(calls)
+	batchShellCalls := shellCallCount(calls)
+	batchFinalStep := s.currentStep + batchShellCalls
 
 	for i, call := range calls {
 		switch call.Function.Name {
@@ -21,7 +22,7 @@ func (s *Session) runToolCalls(ctx context.Context, calls []llm.ToolCall) (rejec
 				s.appendToolReport(ctx, call.ID, tools.ToolOutcomeRejected, "", resultField("Detail", rejectedRemainingToolResult))
 				continue
 			}
-			tgt, cmd, canPrompt := s.prepareShellCommand(ctx, call, maxStep)
+			tgt, cmd, canPrompt := s.prepareShellCommand(ctx, call, batchFinalStep)
 			if !canPrompt {
 				continue
 			}
@@ -98,16 +99,12 @@ func toRawToolCall(call llm.ToolCall) tools.RawToolCall {
 	}
 }
 
-func maxStepIndex(calls []llm.ToolCall) int {
-	max := 0
+func shellCallCount(calls []llm.ToolCall) int {
+	count := 0
 	for _, call := range calls {
-		if call.Function.Name != tools.ToolShellExecute {
-			continue
-		}
-		cmd, err := tools.ParseShellCommand(toRawToolCall(call))
-		if err == nil && cmd.StepIndex > max {
-			max = cmd.StepIndex
+		if call.Function.Name == tools.ToolShellExecute {
+			count++
 		}
 	}
-	return max
+	return count
 }

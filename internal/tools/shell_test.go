@@ -10,7 +10,6 @@ func TestParseShellCommandReadsTarget(t *testing.T) {
 		ID:       "call-1",
 		ToolName: ToolShellExecute,
 		ArgumentsJSON: `{
-			"step_index": 1,
 			"reason": "check disk",
 			"command": "df -h",
 			"read_only": true,
@@ -27,7 +26,7 @@ func TestParseShellCommandReadsTarget(t *testing.T) {
 	modifyCmd, err := ParseShellCommand(RawToolCall{
 		ID:            "call-1b",
 		ToolName:      ToolShellExecute,
-		ArgumentsJSON: `{"step_index":1,"reason":"restart","command":"systemctl restart nginx","read_only":false}`,
+		ArgumentsJSON: `{"reason":"restart","command":"systemctl restart nginx","read_only":false}`,
 	})
 	if err != nil {
 		t.Fatalf("parse modify failed: %v", err)
@@ -51,6 +50,9 @@ func TestShellExecuteDefinitionIncludesTarget(t *testing.T) {
 	}
 	if !strings.Contains(schema, "do NOT prefix it with 'ssh ") {
 		t.Fatalf("command property missing no-ssh-prefix rule: %s", schema)
+	}
+	if strings.Contains(schema, "step_index") {
+		t.Fatalf("schema must not ask the model for step_index: %s", schema)
 	}
 	if !strings.Contains(def.Description, "## Targets") {
 		t.Fatalf("description missing target rules: %s", def.Description)
@@ -76,7 +78,7 @@ func TestParseShellCommandDefaultsReadOnlyFalseWhenMissing(t *testing.T) {
 	cmd, err := ParseShellCommand(RawToolCall{
 		ID:            "call-2",
 		ToolName:      ToolShellExecute,
-		ArgumentsJSON: `{"step_index":1,"reason":"check","command":"uptime"}`,
+		ArgumentsJSON: `{"reason":"check","command":"uptime"}`,
 	})
 	if err != nil {
 		t.Fatalf("parse failed: %v", err)
@@ -90,7 +92,7 @@ func TestParseShellCommandRejectsInvalidReadOnly(t *testing.T) {
 	_, err := ParseShellCommand(RawToolCall{
 		ID:            "call-3",
 		ToolName:      ToolShellExecute,
-		ArgumentsJSON: `{"step_index":1,"reason":"check","command":"uptime","read_only":"bogus"}`,
+		ArgumentsJSON: `{"reason":"check","command":"uptime","read_only":"bogus"}`,
 	})
 	if err == nil {
 		t.Fatal("expected invalid read_only error")

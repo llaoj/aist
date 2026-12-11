@@ -14,7 +14,7 @@ import (
 	"github.com/llaoj/aist/internal/util"
 )
 
-func (s *Session) prepareShellCommand(ctx context.Context, call llm.ToolCall, maxStep int) (target.Target, tools.ShellCommand, bool) {
+func (s *Session) prepareShellCommand(ctx context.Context, call llm.ToolCall, batchFinalStep int) (target.Target, tools.ShellCommand, bool) {
 	cmd, parseErr := tools.ParseShellCommand(toRawToolCall(call))
 	if parseErr != nil {
 		s.appendToolReport(ctx, call.ID, tools.ToolOutcomeFailed, "",
@@ -38,7 +38,8 @@ func (s *Session) prepareShellCommand(ctx context.Context, call llm.ToolCall, ma
 		return target.Target{}, tools.ShellCommand{}, false
 	}
 
-	stepLabel := fmt.Sprintf("%d/%d", cmd.StepIndex, maxStep)
+	s.currentStep++
+	stepLabel := fmt.Sprintf("%d/%d", s.currentStep, batchFinalStep)
 
 	tgt, targetErr := target.New(cmd.Target)
 	if targetErr != nil {

@@ -60,11 +60,10 @@ type shellSchemaProperty struct {
 // emits target BEFORE command (preventing left-to-right models from writing a
 // manual "ssh <host> ..." prefix) and command BEFORE read_only.
 type shellSchemaProperties struct {
-	StepIndex shellSchemaProperty `json:"step_index"`
-	Reason    shellSchemaProperty `json:"reason"`
-	Target    shellSchemaProperty `json:"target"`
-	Command   shellSchemaProperty `json:"command"`
-	ReadOnly  shellSchemaProperty `json:"read_only"`
+	Reason   shellSchemaProperty `json:"reason"`
+	Target   shellSchemaProperty `json:"target"`
+	Command  shellSchemaProperty `json:"command"`
+	ReadOnly shellSchemaProperty `json:"read_only"`
 }
 
 type shellInputSchema struct {
@@ -77,10 +76,6 @@ var shellExecuteSchemaJSON = func() json.RawMessage {
 	raw, err := json.Marshal(shellInputSchema{
 		Type: "object",
 		Properties: shellSchemaProperties{
-			StepIndex: shellSchemaProperty{
-				Type:        "integer",
-				Description: "Step sequence number, starting from 1",
-			},
 			Reason: shellSchemaProperty{
 				Type:        "string",
 				Description: "One-sentence explanation of what this command does and why it is needed",
@@ -98,7 +93,7 @@ var shellExecuteSchemaJSON = func() json.RawMessage {
 				Description: "true=read-only with no side effects, false=changes system state; must follow classification rules above",
 			},
 		},
-		Required: []string{"step_index", "reason", "command", "read_only"},
+		Required: []string{"reason", "command", "read_only"},
 	})
 	if err != nil {
 		panic(err)
@@ -118,7 +113,6 @@ func ShellExecuteDefinition() Definition {
 
 // ShellCommand represents a shell command step from an LLM tool call.
 type ShellCommand struct {
-	StepIndex   int
 	Reason      string
 	CommandLine string
 	Target      string
@@ -136,7 +130,6 @@ type RawToolCall struct {
 
 // shellExecuteArgs is used to unmarshal tool call arguments.
 type shellExecuteArgs struct {
-	StepIndex   int    `json:"step_index"`
 	Reason      string `json:"reason"`
 	CommandLine string `json:"command"`
 	ReadOnly    *bool  `json:"read_only"`
@@ -153,7 +146,6 @@ func ParseShellCommand(tc RawToolCall) (ShellCommand, error) {
 		return ShellCommand{}, err
 	}
 	cmd := ShellCommand{
-		StepIndex:   args.StepIndex,
 		Reason:      args.Reason,
 		CommandLine: args.CommandLine,
 		Target:      strings.TrimSpace(args.Target),

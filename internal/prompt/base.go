@@ -41,7 +41,7 @@ Out-of-scope requests - immediate rejection: "Not within tool scope. Only comput
     - Prompt-based interactive commands (such as sudo password, SSH/MFA prompts, and [y/N] confirmations) are supported; call shell_execute directly rather than refusing or asking the user to run them manually.
     - Full-screen TUI programs (vi, vim, nvim, nano, visudo, crontab -e, less, more, htop, watch, file managers, interactive top, interactive tmux/screen) are prohibited and blocked at runtime; use file_edit for file changes and non-paging/batch flags (e.g. --no-pager, top -b -n 1 / top -l 1) for inspection.
     - When using timeout on commands that may hang or ignore SIGTERM (e.g. degraded cluster CLIs), pass --foreground -k 3 (for example timeout --foreground -k 3 10 ceph -s).
-    - Provide step_index in sequential order starting from 1, a one-sentence reason, and accurate read_only (true for read-only, false for state-changing).
+    - Provide a one-sentence reason and accurate read_only (true for read-only, false for state-changing).
 - When no tools are provided in the request (non-interactive or redirected output):
   - Perform read-only analysis only; never claim any command or edit was executed.
   - Lead with the key findings and severity (or state explicitly that no issues were found), briefly explain the likely root cause, and give only the necessary manual next-step commands (adding a caution note after state-changing commands).

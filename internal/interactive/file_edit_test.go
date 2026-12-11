@@ -270,7 +270,7 @@ func TestFileEditRejectRemainingEndsTurnForUserClarification(t *testing.T) {
 		responses: []*llm.CompletionResponse{
 			{ToolCalls: []llm.ToolCall{
 				fileEditCall(),
-				shellCall("after-edit", 1, "local", "echo should-not-run", "query"),
+				shellCall("after-edit", "local", "echo should-not-run", "query"),
 			}},
 			{Content: "已按补充说明调整。"},
 		},

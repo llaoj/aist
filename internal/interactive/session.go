@@ -65,6 +65,7 @@ type Session struct {
 	version              string
 	maxAutoToolCalls     int
 	autoToolCalls        int
+	currentStep          int
 	commandGuard         *commandguard.Guard
 	memoryManager        MemoryManager
 	fileEditor           FileEditor
@@ -332,6 +333,7 @@ func (s *Session) handleUserTurn(userInput string) error {
 func (s *Session) runTurn(ctx context.Context) error {
 	toolsRan := false
 	s.autoToolCalls = 0
+	s.currentStep = 0
 
 	for {
 		atAutoLimit := s.autoToolCalls >= s.maxAutoToolCalls

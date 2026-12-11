@@ -15,8 +15,8 @@ import (
 )
 
 type replayedToolCall struct {
-	call    session.ToolCall
-	maxStep int
+	call           session.ToolCall
+	batchFinalStep int
 }
 
 // ReplayHistory renders the durable display view before an interactive loop,
@@ -34,12 +34,14 @@ func (s *Session) ReplayHistory() {
 	latest := state.LatestCompaction()
 	calls := make(map[string]replayedToolCall)
 	toolsDispatched := false
+	currentStep := 0
 
 	s.renderer.RenderHistoryHeader(s.translator.T("sessions.history_header"))
 	for _, message := range messages {
 		switch message.Role {
 		case session.RoleUser:
 			toolsDispatched = false
+			currentStep = 0
 			if question, pipeBody, hasPipe := splitPipedUserMessage(message.Content); hasPipe {
 				s.renderer.RenderNotice(NoticeLevelInfo, s.translator.T("pipe.input_loaded", countPipeLines(pipeBody)))
 				s.renderer.RenderUserMessage(question)
@@ -50,9 +52,9 @@ func (s *Session) ReplayHistory() {
 			s.renderer.RenderAssistantMessage(message.Content)
 			if len(message.ToolCalls) > 0 {
 				toolsDispatched = true
-				maxStep := maxSessionStepIndex(message.ToolCalls)
+				batchFinalStep := currentStep + sessionShellCallCount(message.ToolCalls)
 				for _, call := range message.ToolCalls {
-					calls[call.ID] = replayedToolCall{call: call, maxStep: maxStep}
+					calls[call.ID] = replayedToolCall{call: call, batchFinalStep: batchFinalStep}
 				}
 			} else if toolsDispatched {
 				s.renderer.RenderTurnComplete()
@@ -63,7 +65,7 @@ func (s *Session) ReplayHistory() {
 			if !found {
 				continue
 			}
-			s.replayToolMessage(message, entry, &toolsDispatched)
+			s.replayToolMessage(message, entry, &toolsDispatched, &currentStep)
 		}
 
 		if latest != nil && message.Seq == latest.CoversToSeq {
@@ -73,10 +75,10 @@ func (s *Session) ReplayHistory() {
 	s.renderer.Sync()
 }
 
-func (s *Session) replayToolMessage(message session.Message, entry replayedToolCall, toolsDispatched *bool) {
+func (s *Session) replayToolMessage(message session.Message, entry replayedToolCall, toolsDispatched *bool, currentStep *int) {
 	switch entry.call.Function.Name {
 	case tools.ToolShellExecute:
-		s.replayShellCommand(message, entry, toolsDispatched)
+		s.replayShellCommand(message, entry, toolsDispatched, currentStep)
 	case tools.ToolFileEdit:
 		s.replayFileEdit(message, entry, toolsDispatched)
 	case tools.ToolMemorySave:
@@ -93,25 +95,23 @@ func (s *Session) replayToolMessage(message session.Message, entry replayedToolC
 	}
 }
 
-func (s *Session) replayShellCommand(message session.Message, entry replayedToolCall, toolsDispatched *bool) {
+func (s *Session) replayShellCommand(message session.Message, entry replayedToolCall, toolsDispatched *bool, currentStep *int) {
 	cmd, err := tools.ParseShellCommand(tools.RawToolCall{
 		ID:            entry.call.ID,
 		ToolName:      entry.call.Function.Name,
 		ArgumentsJSON: entry.call.Function.Arguments,
 	})
-	if err != nil {
+	if err != nil || strings.TrimSpace(cmd.CommandLine) == "" || !cmd.ReadOnlySet {
 		return
 	}
-
-	stepIndex := max(cmd.StepIndex, 1)
-	maxStep := max(entry.maxStep, stepIndex)
-	stepLabel := fmt.Sprintf("%d/%d", stepIndex, maxStep)
 
 	parsed := parseToolResult(message.Content)
 	detail := parsed.Fields["Detail"]
-	if detail == rejectedRemainingToolResult || detail == followUpLimitToolResult || detail == interruptedToolResult {
+	if detail == interruptedToolResult || detail == followUpLimitToolResult || detail == rejectedRemainingToolResult {
 		return
 	}
+	*currentStep++
+	stepLabel := fmt.Sprintf("%d/%d", *currentStep, entry.batchFinalStep)
 
 	tgt, targetErr := target.New(cmd.Target)
 	if targetErr != nil {
@@ -259,20 +259,12 @@ func (s *Session) replayAskUser(message session.Message, entry replayedToolCall)
 	s.renderer.RenderToolSummary(args.FormatResult(message.ToolOutcome, s.translator))
 }
 
-func maxSessionStepIndex(calls []session.ToolCall) int {
-	maxStep := 0
+func sessionShellCallCount(calls []session.ToolCall) int {
+	count := 0
 	for _, call := range calls {
-		if call.Function.Name != tools.ToolShellExecute {
-			continue
-		}
-		cmd, err := tools.ParseShellCommand(tools.RawToolCall{
-			ID:            call.ID,
-			ToolName:      call.Function.Name,
-			ArgumentsJSON: call.Function.Arguments,
-		})
-		if err == nil && cmd.StepIndex > maxStep {
-			maxStep = cmd.StepIndex
+		if call.Function.Name == tools.ToolShellExecute {
+			count++
 		}
 	}
-	return maxStep
+	return count
 }

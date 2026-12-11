@@ -209,7 +209,7 @@ func TestFileEditThenShellThenMemorySaveReachesFinalConclusion(t *testing.T) {
 				Arguments: `{"path":"/tmp/antigravity-proxy","old_content":"","new_content":"#!/bin/sh\n","reason":"write proxy launcher"}`,
 			},
 		}}},
-		{ToolCalls: []llm.ToolCall{shellCall("shell-1", 1, "local", "chmod 755 /tmp/antigravity-proxy", "modify")}},
+		{ToolCalls: []llm.ToolCall{shellCall("shell-1", "local", "chmod 755 /tmp/antigravity-proxy", "modify")}},
 		{ToolCalls: []llm.ToolCall{{
 			ID:   "save-1",
 			Type: "function",
@@ -312,7 +312,7 @@ func TestFailedCommandThenSideEffectFollowsUpForSummary(t *testing.T) {
 	}}
 	recorder := &turnRecorder{}
 	model := &scriptedModel{responses: []*llm.CompletionResponse{
-		{ToolCalls: []llm.ToolCall{shellCall("shell-1", 43, "web1", "x", "query")}},
+		{ToolCalls: []llm.ToolCall{shellCall("shell-1", "web1", "x", "query")}},
 		{ToolCalls: []llm.ToolCall{{
 			ID:   "save-after-fail",
 			Type: "function",
@@ -423,7 +423,7 @@ func TestToolCallsExecuteInModelOrder(t *testing.T) {
 		t: t,
 		responses: []*llm.CompletionResponse{
 			{ToolCalls: []llm.ToolCall{
-				shellCall("shell-first", 1, "local", "df -h", "query"),
+				shellCall("shell-first", "local", "df -h", "query"),
 				{
 					ID:   "search-mid",
 					Type: "function",
@@ -491,7 +491,7 @@ func TestRejectRemainingSkipsSubsequentConfirmedToolsButRunsMemoryTools(t *testi
 		t: t,
 		responses: []*llm.CompletionResponse{
 			{ToolCalls: []llm.ToolCall{
-				shellCall("shell-1", 1, "local", "sudo rm -rf /tmp/x", "modify"),
+				shellCall("shell-1", "local", "sudo rm -rf /tmp/x", "modify"),
 				{
 					ID:   "search-after-reject",
 					Type: "function",
@@ -516,7 +516,7 @@ func TestRejectRemainingSkipsSubsequentConfirmedToolsButRunsMemoryTools(t *testi
 						Arguments: `{"name":"prod","content":"- host: web1","mode":"append"}`,
 					},
 				},
-				shellCall("shell-2", 2, "local", "ls /tmp", "query"),
+				shellCall("shell-2", "local", "ls /tmp", "query"),
 			}},
 			{Content: "已收到补充说明。"},
 		},
@@ -594,7 +594,7 @@ func TestMixedMemorySaveAndShellKeepsSingleFollowUp(t *testing.T) {
 					Arguments: `{"name":"hosts","content":"- ecs-b1home","mode":"append"}`,
 				},
 			},
-			shellCall("shell-mixed", 1, "local", "docker ps", "query"),
+			shellCall("shell-mixed", "local", "docker ps", "query"),
 		}},
 		{Content: "follow-up done"},
 	}}
